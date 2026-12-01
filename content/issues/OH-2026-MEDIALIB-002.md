@@ -126,4 +126,3 @@ pass the gate: `IsValidInteger` is prefix-consume by design (compat `1.000`;
 - PBT: `pbt-native/media_file_uri_get_time_id_from_uri_pbt_test.cpp`
 - Upstream PR: [!12693](https://gitcode.com/openharmony/multimedia_media_library/merge_requests/12693) (`8059fa184`)
 - Internal issue: `DTS2026071806648`
-- Local report: `multimedia_media_library/pbt-out/bug_reports/fixed/get_time_id_from_uri_stoi_throw.md`

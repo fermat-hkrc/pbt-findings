@@ -1,64 +1,55 @@
 # PBT Findings
 
-A live dashboard tracking bugs and vulnerabilities discovered through **Property-Based Testing**.
+Live catalog tracking defects discovered through **Property-Based Testing** (`fmbot-pbt`).
 
 **Live site:** https://fermat-hkrc.github.io/pbt-findings/
 
-## DTS Tickets
+## DTS Scoreboard (Decided Tickets)
 
 | Status | Count |
 |--------|------:|
 | Confirmed and Fixed | 138 |
 | Confirmed (awaiting fix) | 0 |
-| Submitted | 4 |
+| Submitted (awaiting verdict) | 4 |
 | Non-issue | 27 |
 
-**Precision** (decided DTS): **83.6%** = `(138 fixed + 0 confirmed) / (138 + 0 + 27)`
+**Precision** (decided DTS): **83.6%** (`138 / (138 + 27)`).
 
-## What is this?
+## Reference Tables
 
-This site catalogs bugs found by applying property-based testing (PBT) to open-source codebases. Each finding includes:
+- [DTS Bug Summary Table](docs/dts_bug_summary_table.md) ([中文](docs/dts_bug_summary_table.zh.md))
+- [DTS Tickets by Detecting Property](docs/dts_bug_types.md) ([中文](docs/dts_bug_types.zh.md))
+- [Finding Precision by Project](docs/finding_precision_by_project.md)
 
-- **CWE classification** and severity
-- **Vulnerable code** with trace
-- **Trigger conditions** and impact analysis
-- **Suggested fixes**
-- **Upstream issue links** and status tracking
+## Repository Layout
 
-## Project Structure
-
-```
+```text
 content/
-  issues/          # <PROJECT>-*.md — bug reports with frontmatter
-  pocs/            # Proof-of-concept files per issue (optional)
-src/
-  app/             # Next.js App Router pages
-  components/      # React components (issues list, content, PoC viewer)
-  lib/             # content.ts — issue loading/parsing
-docs/              # Background documentation
+  issues/          # <PROJECT>-2026-<CATEGORY>-<NNN>.md — findings with YAML frontmatter
+  pocs/            # Optional proof-of-concept inputs/harnesses per issue
+docs/              # Cross-project summary tables
+scripts/
+  validate-issues.ts
+src/               # Next.js static site generator
 ```
 
-## Issue Format
-
-Each issue is a Markdown file in `content/issues/` with frontmatter:
+## Issue Frontmatter Schema
 
 ```yaml
 ---
-id: OH-2026-DEVMGR-002
-date: "2026-05-18"
+id: OH-2026-DEVMGR-003
+date: "2026-05-29"
 repo: distributedhardware_device_manager
 repo_url: https://gitcode.com/openharmony/distributedhardware_device_manager
-title: "Description of the bug"
-cwe: CWE-20
-cwe_name: Improper Input Validation
-severity: MEDIUM
-status: SUBMITTED         # CONFIRMED_REAL | CONFIRMED_FIXED | SUBMITTED | PENDING
-issue_url: https://...
-affected_version: "*"
-component: module_name
+title: "GeneratePinCode off-by-one loop condition returns short PIN"
+cwe: CWE-193
+cwe_name: Off-by-one Error
+severity: HIGH            # HIGH | MEDIUM | LOW
+status: CONFIRMED_FIXED   # CONFIRMED_FIXED | CONFIRMED_REAL | SUBMITTED | PENDING | CLOSED
+internal_issue_id: DTS2026052974442
+component: utils/src/dm_random.cpp
 file_paths:
-  - path/to/vulnerable/file.c
-author: finder_name
+  - utils/src/dm_random.cpp
 ---
 
 ## Summary
@@ -69,17 +60,12 @@ author: finder_name
 ...
 ```
 
-## Development
+Only `CONFIRMED_FIXED` and `CONFIRMED_REAL` entries are rendered on the public site.
+
+## Local Validation & Build
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
+npm ci --ignore-scripts
+npm run validate
 npm run build      # static export to ./out
 ```
-
-## Adding a New Finding
-
-1. Create `content/issues/<PROJECT>-2026-<CATEGORY>-<NNN>.md` with frontmatter
-2. Optionally add PoC files under `content/pocs/<issue-id>/`
-3. Run `npm run validate` to check frontmatter
-4. Push to `main` — GitHub Actions deploys automatically

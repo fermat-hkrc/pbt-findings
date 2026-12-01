@@ -140,6 +140,5 @@ Same check as `trans_split_serviceid.c:45`, plus the octet cap. After fix:
 - Sibling leftover check: `trans_split_serviceid.c`
 - Sibling encoder: `ConvertBtMacToStr`
 - Harness: `pbt-native/convert_bt_mac_to_binary_pbt_test.cpp`
-- Cloned report: `pbt-out/bug_reports/fixed/convert_bt_mac_to_binary_accepts_nonhex.md`
 - Related dsoftbus fixed: [OH-2026-DSOFTBUS-001](OH-2026-DSOFTBUS-001.md)
 - Internal issue: `DTS2026083116823`

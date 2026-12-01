@@ -108,5 +108,4 @@ differ when the two fields differ.
 - Public API: `OH_MediaAsset_GetDateAddedMs` (`media_asset_capi.cpp`)
 - Siblings: `GetDateAdded`, `GetDateModifiedMs` (same file)
 - PBT: `pbt-native/doc_pbt_test.cpp`, `pbt-native/new_bugs_pbt_test.cpp`
-- Local report: `multimedia_media_library/pbt-out/bug_reports/fixed/GetDateAddedMs_uses_GetDateModified_copy_paste.md`
 - Internal issue: `DTS2026081715287` (fixed in internal system)

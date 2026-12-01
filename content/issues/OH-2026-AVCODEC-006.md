@@ -174,6 +174,5 @@ helper is enough so NaN never arrives.
 - Token source: `dash_mpd_parser.cpp` (`@frameRate`); `dash_generic_node.cpp`
   (`GetAttr`)
 - Sibling oracle: `string_utils.cpp` (`StringUtil::SafeStoDouble`)
-- Cloned report: `pbt-out/bug_reports/fixed/dash_str_to_nonnegative_double_accepts_nan.md`
 - PBT: `pbt-native/dash_str_to_nonnegative_double_pbt_test.cpp`
 - Internal issue: `DTS2026090130983`

@@ -127,5 +127,4 @@ unchanged.
 - Defaults: `FILE_RELATIVE_PATH_DEFAULT`, `DEFAULT_ALBUM_RELATIVE_PATH` = `""`
 - PBT: `pbt-native/medialibrary_asset_operations_get_virtual_path_pbt_test.cpp`
 - Host UT: `pbt-native/medialibrary_asset_operations_get_virtual_path_ut.cpp`
-- Local report: `multimedia_media_library/pbt-out/bug_reports/fixed/get_virtual_path_empty_rel_oob.md`
 - Internal issue: `DTS2608260052510` (fixed in internal system)

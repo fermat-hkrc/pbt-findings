@@ -138,7 +138,6 @@ to `EXPECT_EQ(ERR_STARTUP_INVALID_VALUE)`.
 - Bug: `frameworks/native/appkit/app_startup/preload_so_startup_task.cpp` —
   `ParseNormalizedOhmUrl` / `ParseOhmUrl` / `PreloadSoStartupTask::RunTaskInit`
 - PBT: `pbt-native/ohm_url_parse_pbt_test.cpp`
-- Cloned report: `pbt-out/bug_reports/fixed/parse_normalized_ohmurl_short_import_substr_throw.md`
 - Related uncaught / npos-guard findings:
   [OH-2026-ABILITY-001](OH-2026-ABILITY-001.md) (`erase(rfind('.'))`),
   [OH-2026-ABILITY-003](OH-2026-ABILITY-003.md)

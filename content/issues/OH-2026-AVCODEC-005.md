@@ -39,5 +39,4 @@ constant; field often not serialized for baseline/main.
 
 - Bug: `avc_parser.cpp` (`AvcParser::ParseSpsInfo`)
 - Caller: `AvcParser::UpdateSpsParser` → MP4 avcC box
-- Cloned report: `pbt-out/bug_reports/fixed/avc_parser_bitDepthChroma_copy_paste.md`
 - Internal issue: `DTS2026081706437`

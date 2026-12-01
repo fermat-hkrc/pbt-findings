@@ -94,5 +94,4 @@ As landed: stack buffer per the in-repo sibling pattern
 - Sites: `ability_manager_service.cpp:10253` / `:10282`
 - Contract: `startup_init` `parameter.h` / `parameter.c` (`EC_INVALID` on null `value`)
 - Sibling callers: `app_utils.cpp:638`, `watchdog.cpp:197`, `WaitBootAnimationStart`
-- Local report: `~/testing/ability_ability_runtime/pbt-out/bug_reports/fixed/getparameter_null_buffer.md`
 - Internal issue: `DTS2026082252519` (confirmed and fixed in the internal DTS system)

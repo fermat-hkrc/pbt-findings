@@ -1,19 +1,15 @@
 # 按检测性质分类的 DTS 工单
 
-对 [`content/issues/`](../content/issues/) 中带有 **DTS** 工单号（`internal_issue_id`）的发现所做的归类，按检出该工单的 **pi-pbt 性质（预言机）** 分组。CWE / 失效模式分组归档在 [`finding_precision_by_project.md`](finding_precision_by_project.md) 文末。
+对 [`content/issues/`](../content/issues/) 中带有 **DTS** 工单号（`internal_issue_id`）的发现按检出缺陷的**性质预言机**归类。配套表格：[DTS 缺陷汇总表](./dts_bug_summary_table.zh.md) · [Finding Precision by Project](./finding_precision_by_project.md)。
 
-- **已确认并修复（FIXED）**：**138** — `CONFIRMED_FIXED` 报告如下
-- **已确认（待修复）**：**0** — 当前没有；所有已受理的 DTS 均已修复
-- **非问题（NON-ISSUE）**：**27** — [目录](#非问题)
-- **已判定**：**165** = 138 + 0 + 27
-- **精确率**：**83.6%** = `(138 + 0) / (138 + 0 + 27)` =（已修复 + 已确认）/（已修复 + 已确认 + 非问题）
-- **严重级别**（已修复 + 已确认）：HIGH=32，MEDIUM=103，LOW=3
-- **生成时间**：2026-09-24
+- **已确认并修复（`CONFIRMED_FIXED`）**：**138**
+- **已确认、待修复（`CONFIRMED_REAL`）**：**0**
+- **非问题（`NON-ISSUE`）**：**27**（[目录](#非问题)）
+- **已判定**：**165**（精确率 `83.6%`；HIGH=32，MEDIUM=103，LOW=3）
 
 ## 概览
 
-
-预言机分类来自 [pi-pbt `docs/oracles.md`](https://github.com/fermat-hkrc/pbt-agent/blob/main/docs/oracles.md)。每个工单标注的是**实际失败、从而检出缺陷的最强性质**（来自报告 / cloned 测试），而不是 CWE 症状。
+每个工单标注实际失败并检出缺陷的最强性质（`状态机` ≻ `差分` ≻ `代数` ≻ `参考` ≻ `仅崩溃`；`幂等 = 0`）。
 
 | 性质（预言机） | 数量 | HIGH | MEDIUM | LOW |
 |----------|------:|-----:|-------:|----:|
@@ -64,152 +60,7 @@
 | `multimodalinput_input` | 0 | 2 | 0 | 0 | 0 | 0% |
 | **合计** | **138** | **27** | **32** | **103** | **3** | **83%** |
 
-## DTS 索引
-
-| DTS | 问题 ID | 性质 | 严重级别 | 仓库 |
-|-----|----------|----------|----------|------|
-| `DTS2026050963138` | [OH-2026-NET-003](../content/issues/OH-2026-NET-003.md) | 代数 — 不变量 | HIGH | `communication_netmanager_base` |
-| `DTS2026052810677` | [YLONG-2026-SSL-001](../content/issues/YLONG-2026-SSL-001.md) | 参考 | HIGH | `commonlibrary_rust_ylong_http` |
-| `DTS2026052974442` | [OH-2026-DEVMGR-003](../content/issues/OH-2026-DEVMGR-003.md) | 代数 — 不变量 | HIGH | `distributedhardware_device_manager` |
-| `DTS2026060814531` | [OH-2026-DHFWK-001](../content/issues/OH-2026-DHFWK-001.md) | 代数 — 不变量 | MEDIUM | `distributedhardware_distributed_hardware_fwk` |
-| `DTS2026061256925` | [OH-2026-ARKUI-001](../content/issues/OH-2026-ARKUI-001.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026061512035` | [OH-2026-ARKUI-002](../content/issues/OH-2026-ARKUI-002.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2026062427183` | [OH-2026-ARKUI-003](../content/issues/OH-2026-ARKUI-003.md) | 代数 — 往返 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026062427889` | [OH-2026-ARKUI-004](../content/issues/OH-2026-ARKUI-004.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2026062430430` | [OH-2026-GFX-001](../content/issues/OH-2026-GFX-001.md) | 代数 — 蜕变 | HIGH | `graphic_graphic_2d` |
-| `DTS2026062516469` | [OH-2026-GFX-003](../content/issues/OH-2026-GFX-003.md) | 参考 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026062701168` | [OH-2026-GFX-002](../content/issues/OH-2026-GFX-002.md) | 代数 — 往返 | HIGH | `graphic_graphic_2d` |
-| `DTS2026062915131` | [ARK-2026-INT-002](../content/issues/ARK-2026-INT-002.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026062916398` | [ARK-2026-INT-001](../content/issues/ARK-2026-INT-001.md) | 差分 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026062926934` | [OH-2026-NET-001](../content/issues/OH-2026-NET-001.md) | 代数 — 不变量 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026063023525` | [OH-2026-BT-001](../content/issues/OH-2026-BT-001.md) | 代数 — 往返 | HIGH | `communication_bluetooth_service` |
-| `DTS2026063027223` | [OH-2026-BT-002](../content/issues/OH-2026-BT-002.md) | 否定 / 错误契约 | HIGH | `communication_bluetooth_service` |
-| `DTS2026070238028` | [OH-2026-CAM-001](../content/issues/OH-2026-CAM-001.md) | 状态机 | LOW | `multimedia_camera_framework` |
-| `DTS2026070318488` | [OH-2026-ARKUI-005](../content/issues/OH-2026-ARKUI-005.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2607070006622` | [OH-2026-WIFI-004](../content/issues/OH-2026-WIFI-004.md) | 状态机 | HIGH | `communication_wifi` |
-| `DTS2026070722498` | [OH-2026-AVSESSION-001](../content/issues/OH-2026-AVSESSION-001.md) | 仅崩溃 | HIGH | `multimedia_av_session` |
-| `DTS2026070856858` | [OH-2026-ARKUI-006](../content/issues/OH-2026-ARKUI-006.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026070856960` | [OH-2026-NET-002](../content/issues/OH-2026-NET-002.md) | 代数 — 不变量 | HIGH | `communication_netmanager_base` |
-| `DTS2026071303295` | [OH-2026-CAM-006](../content/issues/OH-2026-CAM-006.md) | 差分 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071309672` | [OH-2026-MF-001](../content/issues/OH-2026-MF-001.md) | 仅崩溃 | HIGH | `multimedia_media_foundation` |
-| `DTS2026071411883` | [OH-2026-CAM-003](../content/issues/OH-2026-CAM-003.md) | 差分 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071412383` | [OH-2026-PB-001](../content/issues/OH-2026-PB-001.md) | 差分 | MEDIUM | `distributeddatamgr_pasteboard` |
-| `DTS2026071428596` | [OH-2026-CAM-002](../content/issues/OH-2026-CAM-002.md) | 否定 / 错误契约 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071430826` | [OH-2026-GFX-004](../content/issues/OH-2026-GFX-004.md) | 代数 — 蜕变 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026071433052` | [ARK-2026-LOOP-001](../content/issues/ARK-2026-LOOP-001.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026071544397` | [OH-2026-ABILITY-001](../content/issues/OH-2026-ABILITY-001.md) | 仅崩溃 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026083107415` | [OH-2026-NET-009](../content/issues/OH-2026-NET-009.md) | 差分 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026071727054` | [OH-2026-NET-008](../content/issues/OH-2026-NET-008.md) | 否定 / 错误契约 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026071727288` | [OH-2026-NET-010](../content/issues/OH-2026-NET-010.md) | 代数 — 不变量 | HIGH | `communication_netmanager_base` |
-| `DTS2026071806648` | [OH-2026-MEDIALIB-002](../content/issues/OH-2026-MEDIALIB-002.md) | 仅崩溃 | MEDIUM | `multimedia_media_library` |
-| `DTS2026082741568` | [OH-2026-WIFI-005](../content/issues/OH-2026-WIFI-005.md) | 参考 | MEDIUM | `communication_wifi` |
-| `DTS2026071806709` | [OH-2026-WIFI-001](../content/issues/OH-2026-WIFI-001.md) | 仅崩溃 | MEDIUM | `communication_wifi` |
-| `DTS2026071807957` | [ARK-2026-BUF-001](../content/issues/ARK-2026-BUF-001.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026071809730` | [OH-2026-ABILITY-002](../content/issues/OH-2026-ABILITY-002.md) | 否定 / 错误契约 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026073012747` | [OH-2026-PB-002](../content/issues/OH-2026-PB-002.md) | 状态机 | HIGH | `distributeddatamgr_pasteboard` |
-| `DTS2026072011242` | [OH-2026-CAM-004](../content/issues/OH-2026-CAM-004.md) | 代数 — 不变量 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072223098` | [OH-2026-DATAMGR-001](../content/issues/OH-2026-DATAMGR-001.md) | 否定 / 错误契约 | MEDIUM | `distributeddatamgr_datamgr_service` |
-| `DTS2026072325132` | [OH-2026-ARKUI-007](../content/issues/OH-2026-ARKUI-007.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2026072326318` | [OH-2026-DFS-001](../content/issues/OH-2026-DFS-001.md) | 差分 | MEDIUM | `filemanagement_dfs_service` |
-| `DTS2026072335866` | [OH-2026-STORAGE-001](../content/issues/OH-2026-STORAGE-001.md) | 否定 / 错误契约 | MEDIUM | `filemanagement_storage_service` |
-| `DTS2026072338862` | [OH-2026-AUDIO-001](../content/issues/OH-2026-AUDIO-001.md) | 差分 | MEDIUM | `multimedia_audio_framework` |
-| `DTS2026072347788` | [OH-2026-WM-001](../content/issues/OH-2026-WM-001.md) | 差分 | MEDIUM | `window_window_manager` |
-| `DTS2026072438019` | [OH-2026-AVCODEC-001](../content/issues/OH-2026-AVCODEC-001.md) | 差分 | MEDIUM | `multimedia_av_codec` |
-| `DTS2026072438492` | [OH-2026-IMG-002](../content/issues/OH-2026-IMG-002.md) | 代数 — 不变量 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026072454808` | [OH-2026-MEDIALIB-001](../content/issues/OH-2026-MEDIALIB-001.md) | 代数 — 不变量 | MEDIUM | `multimedia_media_library` |
-| `DTS2026072457284` | [OH-2026-PLAYER-001](../content/issues/OH-2026-PLAYER-001.md) | 仅崩溃 | MEDIUM | `multimedia_player_framework` |
-| `DTS2026072513315` | [OH-2026-GFX-005](../content/issues/OH-2026-GFX-005.md) | 参考 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026072514260` | [OH-2026-ABILITY-003](../content/issues/OH-2026-ABILITY-003.md) | 仅崩溃 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026072515209` | [OH-2026-ABILITY-007](../content/issues/OH-2026-ABILITY-007.md) | 否定 / 错误契约 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026072716582` | [OH-2026-CAM-014](../content/issues/OH-2026-CAM-014.md) | 仅崩溃 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072717921` | [OH-2026-CAM-005](../content/issues/OH-2026-CAM-005.md) | 仅崩溃 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072750511` | [OH-2026-NET-004](../content/issues/OH-2026-NET-004.md) | 代数 — 不变量 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026072818599` | [OH-2026-WIFI-003](../content/issues/OH-2026-WIFI-003.md) | 代数 — 不变量 | MEDIUM | `communication_wifi` |
-| `DTS2026072832082` | [OH-2026-CAM-015](../content/issues/OH-2026-CAM-015.md) | 仅崩溃 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072921166` | [OH-2026-WM-002](../content/issues/OH-2026-WM-002.md) | 差分 | MEDIUM | `window_window_manager` |
-| `DTS2026072924028` | [OH-2026-WM-003](../content/issues/OH-2026-WM-003.md) | 否定 / 错误契约 | HIGH | `window_window_manager` |
-| `DTS2026072935286` | [OH-2026-AVCODEC-002](../content/issues/OH-2026-AVCODEC-002.md) | 否定 / 错误契约 | MEDIUM | `multimedia_av_codec` |
-| `DTS2026073013382` | [OH-2026-IMG-009](../content/issues/OH-2026-IMG-009.md) | 代数 — 不变量 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026073015200` | [OH-2026-IMG-003](../content/issues/OH-2026-IMG-003.md) | 代数 — 往返 | HIGH | `multimedia_image_framework` |
-| `DTS2026073020799` | [OH-2026-DEVMGR-004](../content/issues/OH-2026-DEVMGR-004.md) | 仅崩溃 | HIGH | `distributedhardware_device_manager` |
-| `DTS2026073028465` | [OH-2026-WIFI-002](../content/issues/OH-2026-WIFI-002.md) | 仅崩溃 | HIGH | `communication_wifi` |
-| `DTS2026073112258` | [ARK-2026-STR-001](../content/issues/ARK-2026-STR-001.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026073116282` | [OH-2026-ARKUI-008](../content/issues/OH-2026-ARKUI-008.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026073129863` | [OH-2026-GFX-006](../content/issues/OH-2026-GFX-006.md) | 代数 — 不变量 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026073173354` | [OH-2026-ABILITY-004](../content/issues/OH-2026-ABILITY-004.md) | 差分 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026080300753` | [OH-2026-AVSESSION-002](../content/issues/OH-2026-AVSESSION-002.md) | 代数 — 往返 | MEDIUM | `multimedia_av_session` |
-| `DTS2026080528903` | [OH-2026-GFX-007](../content/issues/OH-2026-GFX-007.md) | 代数 — 不变量 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026080530843` | [OH-2026-GFX-008](../content/issues/OH-2026-GFX-008.md) | 代数 — 不变量 | LOW | `graphic_graphic_2d` |
-| `DTS2026080608464` | [OH-2026-NET-005](../content/issues/OH-2026-NET-005.md) | 代数 — 不变量 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026080754676` | [ARK-2026-BUF-002](../content/issues/ARK-2026-BUF-002.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080808589` | [OH-2026-DFS-002](../content/issues/OH-2026-DFS-002.md) | 否定 / 错误契约 | MEDIUM | `filemanagement_dfs_service` |
-| `DTS2026080810178` | [ARK-2026-BUF-003](../content/issues/ARK-2026-BUF-003.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080810367` | [ARK-2026-BUF-004](../content/issues/ARK-2026-BUF-004.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080812034` | [ARK-2026-INT-004](../content/issues/ARK-2026-INT-004.md) | 代数 — 不变量 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080812965` | [OH-2026-ABILITY-006](../content/issues/OH-2026-ABILITY-006.md) | 差分 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026080813420` | [OH-2026-CAM-007](../content/issues/OH-2026-CAM-007.md) | 仅崩溃 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813622` | [OH-2026-CAM-008](../content/issues/OH-2026-CAM-008.md) | 差分 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813794` | [OH-2026-CAM-009](../content/issues/OH-2026-CAM-009.md) | 差分 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813827` | [OH-2026-CAM-010](../content/issues/OH-2026-CAM-010.md) | 代数 — 不变量 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813868` | [OH-2026-CAM-011](../content/issues/OH-2026-CAM-011.md) | 代数 — 不变量 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026081126994` | [OH-2026-IMG-005](../content/issues/OH-2026-IMG-005.md) | 差分 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081128460` | [OH-2026-IMG-004](../content/issues/OH-2026-IMG-004.md) | 差分 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081135903` | [OH-2026-NET-007](../content/issues/OH-2026-NET-007.md) | 差分 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026081136698` | [OH-2026-NET-006](../content/issues/OH-2026-NET-006.md) | 差分 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026081318473` | [OH-2026-PLAYER-002](../content/issues/OH-2026-PLAYER-002.md) | 代数 — 蜕变 | MEDIUM | `multimedia_player_framework` |
-| `DTS2026081413702` | [OH-2026-IMG-008](../content/issues/OH-2026-IMG-008.md) | 差分 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081417372` | [OH-2026-IMG-010](../content/issues/OH-2026-IMG-010.md) | 参考 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081421810` | [OH-2026-IMG-007](../content/issues/OH-2026-IMG-007.md) | 差分 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081424330` | [OH-2026-IMG-006](../content/issues/OH-2026-IMG-006.md) | 参考 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081440197` | [OH-2026-NAPI-003](../content/issues/OH-2026-NAPI-003.md) | 代数 — 不变量 | MEDIUM | `arkui_napi` |
-| `DTS2026081506434` | [OH-2026-NAPI-001](../content/issues/OH-2026-NAPI-001.md) | 差分 | MEDIUM | `arkui_napi` |
-| `DTS2026081703440` | [OH-2026-PLAYER-003](../content/issues/OH-2026-PLAYER-003.md) | 差分 | MEDIUM | `multimedia_player_framework` |
-| `DTS2026081706437` | [OH-2026-AVCODEC-005](../content/issues/OH-2026-AVCODEC-005.md) | 差分 | LOW | `multimedia_av_codec` |
-| `DTS2026081713997` | [OH-2026-AVCODEC-003](../content/issues/OH-2026-AVCODEC-003.md) | 差分 | MEDIUM | `multimedia_av_codec` |
-| `DTS2026081716365` | [ARK-2026-ENC-001](../content/issues/ARK-2026-ENC-001.md) | 差分 | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026081715287` | [OH-2026-MEDIALIB-003](../content/issues/OH-2026-MEDIALIB-003.md) | 差分 | MEDIUM | `multimedia_media_library` |
-| `DTS2026082007640` | [OH-2026-AVCODEC-004](../content/issues/OH-2026-AVCODEC-004.md) | 差分 | MEDIUM | `multimedia_av_codec` |
-| `DTS2026082009479` | [OH-2026-PLAYER-004](../content/issues/OH-2026-PLAYER-004.md) | 差分 | MEDIUM | `multimedia_player_framework` |
-| `DTS2026082012348` | [OH-2026-MEDIALIB-004](../content/issues/OH-2026-MEDIALIB-004.md) | 差分 | MEDIUM | `multimedia_media_library` |
-| `DTS2026082023118` | [OH-2026-DSOFTBUS-001](../content/issues/OH-2026-DSOFTBUS-001.md) | 差分 | MEDIUM | `communication_dsoftbus` |
-| `DTS2026082129239` | [OH-2026-MF-002](../content/issues/OH-2026-MF-002.md) | 代数 — 不变量 | MEDIUM | `multimedia_media_foundation` |
-| `DTS2026082238400` | [OH-2026-NAPI-004](../content/issues/OH-2026-NAPI-004.md) | 代数 — 不变量 | HIGH | `arkui_napi` |
-| `DTS2026082239182` | [OH-2026-NAPI-002](../content/issues/OH-2026-NAPI-002.md) | 代数 — 往返 | MEDIUM | `arkui_napi` |
-| `DTS2026082239652` | [OH-2026-CAM-012](../content/issues/OH-2026-CAM-012.md) | 差分 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026082249247` | [OH-2026-IMG-011](../content/issues/OH-2026-IMG-011.md) | 代数 — 不变量 | MEDIUM | `multimedia_image_framework` |
-| `DTS2026082252519` | [OH-2026-ABILITY-008](../content/issues/OH-2026-ABILITY-008.md) | 参考 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026082254944` | [OH-2026-ABILITY-005](../content/issues/OH-2026-ABILITY-005.md) | 代数 — 不变量 | MEDIUM | `ability_ability_runtime` |
-| `DTS2026082261311` | [OH-2026-GFX-009](../content/issues/OH-2026-GFX-009.md) | 代数 — 不变量 | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026082537775` | [OH-2026-STORAGE-002](../content/issues/OH-2026-STORAGE-002.md) | 差分 | MEDIUM | `filemanagement_storage_service` |
-| `DTS2026082563048` | [ARK-2026-INT-003](../content/issues/ARK-2026-INT-003.md) | 差分 | HIGH | `arkcompiler_runtime_core` |
-| `DTS2026082564627` | [OH-2026-TEL-001](../content/issues/OH-2026-TEL-001.md) | 仅崩溃 | HIGH | `telephony_core_service` |
-| `DTS2026082567022` | [OH-2026-CAM-013](../content/issues/OH-2026-CAM-013.md) | 否定 / 错误契约 | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026083022516` | [OH-2026-NET-014](../content/issues/OH-2026-NET-014.md) | 差分 | HIGH | `communication_netmanager_base` |
-| `DTS2026083109843` | [OH-2026-NET-011](../content/issues/OH-2026-NET-011.md) | 差分 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026083116823` | [OH-2026-DSOFTBUS-002](../content/issues/OH-2026-DSOFTBUS-002.md) | 否定 / 错误契约 | MEDIUM | `communication_dsoftbus` |
-| `DTS2026090130983` | [OH-2026-AVCODEC-006](../content/issues/OH-2026-AVCODEC-006.md) | 代数 — 不变量 | MEDIUM | `multimedia_av_codec` |
-| `DTS2026090326272` | [OH-2026-TEL-003](../content/issues/OH-2026-TEL-003.md) | 仅崩溃 | HIGH | `telephony_core_service` |
-| `DTS2026090525146` | [OH-2026-NET-012](../content/issues/OH-2026-NET-012.md) | 代数 — 不变量 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026090526221` | [OH-2026-TEL-002](../content/issues/OH-2026-TEL-002.md) | 代数 — 不变量 | MEDIUM | `telephony_core_service` |
-| `DTS2026090527401` | [OH-2026-GFX-010](../content/issues/OH-2026-GFX-010.md) | 差分 | HIGH | `graphic_graphic_2d` |
-| `DTS2026090919800` | [OH-2026-ARKUI-013](../content/issues/OH-2026-ARKUI-013.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2026090920220` | [OH-2026-ARKUI-014](../content/issues/OH-2026-ARKUI-014.md) | 差分 | HIGH | `arkui_ace_engine` |
-| `DTS2026090922585` | [OH-2026-ARKUI-011](../content/issues/OH-2026-ARKUI-011.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026091012206` | [OH-2026-ARKUI-009](../content/issues/OH-2026-ARKUI-009.md) | 状态机 | HIGH | `arkui_ace_engine` |
-| `DTS2026091412083` | [OH-2026-ARKUI-016](../content/issues/OH-2026-ARKUI-016.md) | 代数 — 不变量 | HIGH | `arkui_ace_engine` |
-| `DTS2026091425514` | [OH-2026-ARKUI-017](../content/issues/OH-2026-ARKUI-017.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2026091437628` | [OH-2026-NET-013](../content/issues/OH-2026-NET-013.md) | 代数 — 不变量 | MEDIUM | `communication_netmanager_base` |
-| `DTS2026092958405` | [OH-2026-ARKUI-018](../content/issues/OH-2026-ARKUI-018.md) | 代数 — 往返 | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150107715` | [OH-2026-ARKUI-019](../content/issues/OH-2026-ARKUI-019.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150123188` | [OH-2026-ARKUI-020](../content/issues/OH-2026-ARKUI-020.md) | 代数 — 蜕变 | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150153174` | [OH-2026-ARKUI-012](../content/issues/OH-2026-ARKUI-012.md) | 代数 — 蜕变 | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150153371` | [OH-2026-ARKUI-010](../content/issues/OH-2026-ARKUI-010.md) | 代数 — 不变量 | MEDIUM | `arkui_ace_engine` |
-| `DTS2608260052510` | [OH-2026-MEDIALIB-005](../content/issues/OH-2026-MEDIALIB-005.md) | 仅崩溃 | HIGH | `multimedia_media_library` |
-| `DTS2026101653039` | [OH-2026-GFX-011](../content/issues/OH-2026-GFX-011.md) | 代数 — 不变量 | MEDIUM | `graphic_graphic_2d` |
-
 ## 检测性质（预言机）
-
-缺陷是如何被发现的。分类与强度顺序遵循 pi-pbt（`pbt-oracles`）。CWE / 失效模式分组见 [`finding_precision_by_project.md`](finding_precision_by_project.md#archived-dts-tickets-by-bug-type)。
 
 <a id="状态机"></a>
 
@@ -453,16 +304,6 @@
 | `DTS2026081702025` | `multimedia_player_framework` | AVCSErrorToMSError 将 OBTAIN_MEM 映射为 UNKNOWN | 修改错误码涉及非兼容性变更。 |
 | `DTS2026081715017` | `multimedia_media_library` | IsValidInteger 接受部分解析 | 设计如此 — 不完全消费（兼容 1.000）；ConvertToInt 才是全消费兄弟。 |
 | `DTS2026082549915` | `multimodalinput_input` | IsValidJsonPath `/data` 前缀伪造 | 不可达 — 门控在 `realpath` 之后；树内路径为常量 / `GetOneCfgFile` / 硬编码 `/data/service/…`；无提权；可选 `"/data/"` 加固。 |
-| `DTS2026072349266` | `multimodalinput_input` | StreamBuffer::Read(string) 经 `strchr` 使 `rPos_` 越过 `wPos_` | 无对象级越界（零填充 `MAX+1`）；`Write(string)` 带 NUL；多字段 `CHKRWER` fail-closed；链尾字符串归受信对端；可选 `memchr` 加固。**与** `DTS2026082549915` **免责来源不同**。 |
-| `DTS2026080809055` | `filemanagement_dfs_service` | MessageHandler 构造按无上限 URI 长度计算发送缓冲 | 接收侧已强制 `PATH_MAX`；唯一生产者是系统应用 + `CLOUDFILE_SYNC` IPC；对端丢弃更长 URI；历史构造保持原样（`dataSize_=0` 补丁不安全）。 |
-| `DTS2026101648114` | `graphic_graphic_2d` | SrcRectScaleFit 源空间 dstRect | 合成路径 — GPU 默认 `Gravity::RESIZE` 铺满在 `params.matrix`；`dstRect*matrix` 即 letterbox；报告只检查了助手局部计算。 |
-
-来源：`~/cloned/*/pbt-out/bug_reports/non-issue/` 与 `~/testing/*/pbt-out/bug_reports/non-issue/`（27 个带 DTS 文件）。
-
-## 说明
-
-- 范围仅为已提交 DTS 的发现（`internal_issue_id`）。
-- **精确率** = 已确认 /（已确认 + 非问题）。仍在提交 / 未关闭的工单不计。
-- CWE / 缺陷类型分组：归档在 [`finding_precision_by_project.md`](finding_precision_by_project.md#archived-dts-tickets-by-bug-type)。
-- 检测性质遵循 pi-pbt 预言机（`状态机` ≻ `差分` ≻ `代数` ≻ `参考` ≻ `仅崩溃`）。每个已确认工单一条主性质。
-- 本地已确认报告：[`content/issues/`](../content/issues/)。
+| `DTS2026072349266` | `multimodalinput_input` | StreamBuffer::Read(string) 经 `strchr` 使 `rPos_` 越过 `wPos_` | 无对象级越界（零填充 `MAX+1`）；`Write(string)` 带 NUL；多字段 `CHKRWER` fail-closed。 |
+| `DTS2026080809055` | `filemanagement_dfs_service` | MessageHandler 构造按无上限 URI 长度计算发送缓冲 | 接收侧已强制 `PATH_MAX`；唯一生产者是系统应用 + `CLOUDFILE_SYNC` IPC；对端丢弃更长 URI。 |
+| `DTS2026101648114` | `graphic_graphic_2d` | SrcRectScaleFit 源空间 dstRect | 合成路径 — GPU 默认 `Gravity::RESIZE` 铺满在 `params.matrix`；`dstRect*matrix` 即 letterbox。 |

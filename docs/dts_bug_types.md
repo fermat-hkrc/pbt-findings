@@ -1,19 +1,15 @@
 # DTS Tickets by Detecting Property
 
-Categorization of [`content/issues/`](../content/issues/) findings that carry a **DTS** ticket (`internal_issue_id`), grouped by the **pi-pbt property (oracle)** that found each ticket. CWE / failure-mode grouping is archived at the end of [`finding_precision_by_project.md`](finding_precision_by_project.md).
+Categorization of [`content/issues/`](../content/issues/) findings carrying a **DTS** ticket (`internal_issue_id`), grouped by the **property oracle** that detected each defect. Companion tables: [DTS Bug Summary Table](./dts_bug_summary_table.md) · [Finding Precision by Project](./finding_precision_by_project.md).
 
-- **Confirmed (FIXED)**: **138** — `CONFIRMED_FIXED` write-ups below
-- **Confirmed (awaiting fix)**: **0** — none currently; every accepted DTS has been fixed
-- **Non-issue**: **27** — [catalog](#non-issues)
-- **Decided**: **165** = 138 + 0 + 27
-- **Precision**: **83.6%** = `(138 + 0) / (138 + 0 + 27)` = (fixed + confirmed) / (fixed + confirmed + non-issues)
-- **Severity** (fixed + confirmed): HIGH=32, MEDIUM=103, LOW=3
-- **Generated**: 2026-09-24
+- **Confirmed and Fixed (`CONFIRMED_FIXED`)**: **138**
+- **Confirmed, awaiting fix (`CONFIRMED_REAL`)**: **0**
+- **Non-issue**: **27** ([catalog](#non-issues))
+- **Decided**: **165** (`83.6%` precision; HIGH=32, MEDIUM=103, LOW=3)
 
 ## Overview
 
-
-Oracle taxonomy from [pi-pbt `docs/oracles.md`](https://github.com/fermat-hkrc/pbt-agent/blob/main/docs/oracles.md). Each ticket is tagged with the **strongest property that actually failed** (from the write-up / cloned harness), not the CWE symptom.
+Each ticket is tagged with the strongest property oracle that failed on the defect (`State Machine` ≻ `Differential` ≻ `Algebraic` ≻ `Reference` ≻ `Crash-Only`; `Idempotence = 0`).
 
 | Property (oracle) | Count | HIGH | MEDIUM | LOW |
 |----------|------:|-----:|-------:|----:|
@@ -64,152 +60,7 @@ Strength order: State Machine ≻ Differential ≻ Algebraic (Round-trip ≻ Ide
 | `multimodalinput_input` | 0 | 2 | 0 | 0 | 0 | 0% |
 | **Total** | **138** | **27** | **32** | **103** | **3** | **83%** |
 
-## DTS index
-
-| DTS | Issue ID | Property | Severity | Repo |
-|-----|----------|----------|----------|------|
-| `DTS2026050963138` | [OH-2026-NET-003](../content/issues/OH-2026-NET-003.md) | Algebraic — Invariant | HIGH | `communication_netmanager_base` |
-| `DTS2026052810677` | [YLONG-2026-SSL-001](../content/issues/YLONG-2026-SSL-001.md) | Reference | HIGH | `commonlibrary_rust_ylong_http` |
-| `DTS2026052974442` | [OH-2026-DEVMGR-003](../content/issues/OH-2026-DEVMGR-003.md) | Algebraic — Invariant | HIGH | `distributedhardware_device_manager` |
-| `DTS2026060814531` | [OH-2026-DHFWK-001](../content/issues/OH-2026-DHFWK-001.md) | Algebraic — Invariant | MEDIUM | `distributedhardware_distributed_hardware_fwk` |
-| `DTS2026061256925` | [OH-2026-ARKUI-001](../content/issues/OH-2026-ARKUI-001.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2026061512035` | [OH-2026-ARKUI-002](../content/issues/OH-2026-ARKUI-002.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2026062427183` | [OH-2026-ARKUI-003](../content/issues/OH-2026-ARKUI-003.md) | Algebraic — Round-trip | MEDIUM | `arkui_ace_engine` |
-| `DTS2026062427889` | [OH-2026-ARKUI-004](../content/issues/OH-2026-ARKUI-004.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2026062430430` | [OH-2026-GFX-001](../content/issues/OH-2026-GFX-001.md) | Algebraic — Metamorphic | HIGH | `graphic_graphic_2d` |
-| `DTS2026062516469` | [OH-2026-GFX-003](../content/issues/OH-2026-GFX-003.md) | Reference | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026062701168` | [OH-2026-GFX-002](../content/issues/OH-2026-GFX-002.md) | Algebraic — Round-trip | HIGH | `graphic_graphic_2d` |
-| `DTS2026062915131` | [ARK-2026-INT-002](../content/issues/ARK-2026-INT-002.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026062916398` | [ARK-2026-INT-001](../content/issues/ARK-2026-INT-001.md) | Differential | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026062926934` | [OH-2026-NET-001](../content/issues/OH-2026-NET-001.md) | Algebraic — Invariant | MEDIUM | `communication_netmanager_base` |
-| `DTS2026063023525` | [OH-2026-BT-001](../content/issues/OH-2026-BT-001.md) | Algebraic — Round-trip | HIGH | `communication_bluetooth_service` |
-| `DTS2026063027223` | [OH-2026-BT-002](../content/issues/OH-2026-BT-002.md) | Negative / Error Contract | HIGH | `communication_bluetooth_service` |
-| `DTS2026070238028` | [OH-2026-CAM-001](../content/issues/OH-2026-CAM-001.md) | State Machine | LOW | `multimedia_camera_framework` |
-| `DTS2026070318488` | [OH-2026-ARKUI-005](../content/issues/OH-2026-ARKUI-005.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2607070006622` | [OH-2026-WIFI-004](../content/issues/OH-2026-WIFI-004.md) | State Machine | HIGH | `communication_wifi` |
-| `DTS2026070722498` | [OH-2026-AVSESSION-001](../content/issues/OH-2026-AVSESSION-001.md) | Crash-Only | HIGH | `multimedia_av_session` |
-| `DTS2026070856858` | [OH-2026-ARKUI-006](../content/issues/OH-2026-ARKUI-006.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2026070856960` | [OH-2026-NET-002](../content/issues/OH-2026-NET-002.md) | Algebraic — Invariant | HIGH | `communication_netmanager_base` |
-| `DTS2026071303295` | [OH-2026-CAM-006](../content/issues/OH-2026-CAM-006.md) | Differential | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071309672` | [OH-2026-MF-001](../content/issues/OH-2026-MF-001.md) | Crash-Only | HIGH | `multimedia_media_foundation` |
-| `DTS2026071411883` | [OH-2026-CAM-003](../content/issues/OH-2026-CAM-003.md) | Differential | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071412383` | [OH-2026-PB-001](../content/issues/OH-2026-PB-001.md) | Differential | MEDIUM | `distributeddatamgr_pasteboard` |
-| `DTS2026071428596` | [OH-2026-CAM-002](../content/issues/OH-2026-CAM-002.md) | Negative / Error Contract | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026071430826` | [OH-2026-GFX-004](../content/issues/OH-2026-GFX-004.md) | Algebraic — Metamorphic | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026071433052` | [ARK-2026-LOOP-001](../content/issues/ARK-2026-LOOP-001.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026071544397` | [OH-2026-ABILITY-001](../content/issues/OH-2026-ABILITY-001.md) | Crash-Only | MEDIUM | `ability_ability_runtime` |
-| `DTS2026083107415` | [OH-2026-NET-009](../content/issues/OH-2026-NET-009.md) | Differential | MEDIUM | `communication_netmanager_base` |
-| `DTS2026071727054` | [OH-2026-NET-008](../content/issues/OH-2026-NET-008.md) | Negative / Error Contract | MEDIUM | `communication_netmanager_base` |
-| `DTS2026071727288` | [OH-2026-NET-010](../content/issues/OH-2026-NET-010.md) | Algebraic — Invariant | HIGH | `communication_netmanager_base` |
-| `DTS2026071806648` | [OH-2026-MEDIALIB-002](../content/issues/OH-2026-MEDIALIB-002.md) | Crash-Only | MEDIUM | `multimedia_media_library` |
-| `DTS2026071806709` | [OH-2026-WIFI-001](../content/issues/OH-2026-WIFI-001.md) | Crash-Only | MEDIUM | `communication_wifi` |
-| `DTS2026082741568` | [OH-2026-WIFI-005](../content/issues/OH-2026-WIFI-005.md) | Reference | MEDIUM | `communication_wifi` |
-| `DTS2026071807957` | [ARK-2026-BUF-001](../content/issues/ARK-2026-BUF-001.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026071809730` | [OH-2026-ABILITY-002](../content/issues/OH-2026-ABILITY-002.md) | Negative / Error Contract | MEDIUM | `ability_ability_runtime` |
-| `DTS2026073012747` | [OH-2026-PB-002](../content/issues/OH-2026-PB-002.md) | State Machine | HIGH | `distributeddatamgr_pasteboard` |
-| `DTS2026072011242` | [OH-2026-CAM-004](../content/issues/OH-2026-CAM-004.md) | Algebraic — Invariant | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072223098` | [OH-2026-DATAMGR-001](../content/issues/OH-2026-DATAMGR-001.md) | Negative / Error Contract | MEDIUM | `distributeddatamgr_datamgr_service` |
-| `DTS2026072325132` | [OH-2026-ARKUI-007](../content/issues/OH-2026-ARKUI-007.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2026072326318` | [OH-2026-DFS-001](../content/issues/OH-2026-DFS-001.md) | Differential | MEDIUM | `filemanagement_dfs_service` |
-| `DTS2026072335866` | [OH-2026-STORAGE-001](../content/issues/OH-2026-STORAGE-001.md) | Negative / Error Contract | MEDIUM | `filemanagement_storage_service` |
-| `DTS2026072338862` | [OH-2026-AUDIO-001](../content/issues/OH-2026-AUDIO-001.md) | Differential | MEDIUM | `multimedia_audio_framework` |
-| `DTS2026072347788` | [OH-2026-WM-001](../content/issues/OH-2026-WM-001.md) | Differential | MEDIUM | `window_window_manager` |
-| `DTS2026072438019` | [OH-2026-AVCODEC-001](../content/issues/OH-2026-AVCODEC-001.md) | Differential | MEDIUM | `multimedia_av_codec` |
-| `DTS2026072438492` | [OH-2026-IMG-002](../content/issues/OH-2026-IMG-002.md) | Algebraic — Invariant | MEDIUM | `multimedia_image_framework` |
-| `DTS2026072454808` | [OH-2026-MEDIALIB-001](../content/issues/OH-2026-MEDIALIB-001.md) | Algebraic — Invariant | MEDIUM | `multimedia_media_library` |
-| `DTS2026072457284` | [OH-2026-PLAYER-001](../content/issues/OH-2026-PLAYER-001.md) | Crash-Only | MEDIUM | `multimedia_player_framework` |
-| `DTS2026072513315` | [OH-2026-GFX-005](../content/issues/OH-2026-GFX-005.md) | Reference | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026072514260` | [OH-2026-ABILITY-003](../content/issues/OH-2026-ABILITY-003.md) | Crash-Only | MEDIUM | `ability_ability_runtime` |
-| `DTS2026072515209` | [OH-2026-ABILITY-007](../content/issues/OH-2026-ABILITY-007.md) | Negative / Error Contract | MEDIUM | `ability_ability_runtime` |
-| `DTS2026072716582` | [OH-2026-CAM-014](../content/issues/OH-2026-CAM-014.md) | Crash-Only | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072717921` | [OH-2026-CAM-005](../content/issues/OH-2026-CAM-005.md) | Crash-Only | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072750511` | [OH-2026-NET-004](../content/issues/OH-2026-NET-004.md) | Algebraic — Invariant | MEDIUM | `communication_netmanager_base` |
-| `DTS2026072818599` | [OH-2026-WIFI-003](../content/issues/OH-2026-WIFI-003.md) | Algebraic — Invariant | MEDIUM | `communication_wifi` |
-| `DTS2026072832082` | [OH-2026-CAM-015](../content/issues/OH-2026-CAM-015.md) | Crash-Only | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026072921166` | [OH-2026-WM-002](../content/issues/OH-2026-WM-002.md) | Differential | MEDIUM | `window_window_manager` |
-| `DTS2026072924028` | [OH-2026-WM-003](../content/issues/OH-2026-WM-003.md) | Negative / Error Contract | HIGH | `window_window_manager` |
-| `DTS2026072935286` | [OH-2026-AVCODEC-002](../content/issues/OH-2026-AVCODEC-002.md) | Negative / Error Contract | MEDIUM | `multimedia_av_codec` |
-| `DTS2026073013382` | [OH-2026-IMG-009](../content/issues/OH-2026-IMG-009.md) | Algebraic — Invariant | MEDIUM | `multimedia_image_framework` |
-| `DTS2026073015200` | [OH-2026-IMG-003](../content/issues/OH-2026-IMG-003.md) | Algebraic — Round-trip | HIGH | `multimedia_image_framework` |
-| `DTS2026073020799` | [OH-2026-DEVMGR-004](../content/issues/OH-2026-DEVMGR-004.md) | Crash-Only | HIGH | `distributedhardware_device_manager` |
-| `DTS2026073028465` | [OH-2026-WIFI-002](../content/issues/OH-2026-WIFI-002.md) | Crash-Only | HIGH | `communication_wifi` |
-| `DTS2026073112258` | [ARK-2026-STR-001](../content/issues/ARK-2026-STR-001.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026073116282` | [OH-2026-ARKUI-008](../content/issues/OH-2026-ARKUI-008.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2026073129863` | [OH-2026-GFX-006](../content/issues/OH-2026-GFX-006.md) | Algebraic — Invariant | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026073173354` | [OH-2026-ABILITY-004](../content/issues/OH-2026-ABILITY-004.md) | Differential | MEDIUM | `ability_ability_runtime` |
-| `DTS2026080300753` | [OH-2026-AVSESSION-002](../content/issues/OH-2026-AVSESSION-002.md) | Algebraic — Round-trip | MEDIUM | `multimedia_av_session` |
-| `DTS2026080528903` | [OH-2026-GFX-007](../content/issues/OH-2026-GFX-007.md) | Algebraic — Invariant | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026080530843` | [OH-2026-GFX-008](../content/issues/OH-2026-GFX-008.md) | Algebraic — Invariant | LOW | `graphic_graphic_2d` |
-| `DTS2026080608464` | [OH-2026-NET-005](../content/issues/OH-2026-NET-005.md) | Algebraic — Invariant | MEDIUM | `communication_netmanager_base` |
-| `DTS2026080754676` | [ARK-2026-BUF-002](../content/issues/ARK-2026-BUF-002.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080808589` | [OH-2026-DFS-002](../content/issues/OH-2026-DFS-002.md) | Negative / Error Contract | MEDIUM | `filemanagement_dfs_service` |
-| `DTS2026080810178` | [ARK-2026-BUF-003](../content/issues/ARK-2026-BUF-003.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080810367` | [ARK-2026-BUF-004](../content/issues/ARK-2026-BUF-004.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080812034` | [ARK-2026-INT-004](../content/issues/ARK-2026-INT-004.md) | Algebraic — Invariant | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026080812965` | [OH-2026-ABILITY-006](../content/issues/OH-2026-ABILITY-006.md) | Differential | MEDIUM | `ability_ability_runtime` |
-| `DTS2026080813420` | [OH-2026-CAM-007](../content/issues/OH-2026-CAM-007.md) | Crash-Only | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813622` | [OH-2026-CAM-008](../content/issues/OH-2026-CAM-008.md) | Differential | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813794` | [OH-2026-CAM-009](../content/issues/OH-2026-CAM-009.md) | Differential | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813827` | [OH-2026-CAM-010](../content/issues/OH-2026-CAM-010.md) | Algebraic — Invariant | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026080813868` | [OH-2026-CAM-011](../content/issues/OH-2026-CAM-011.md) | Algebraic — Invariant | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026081126994` | [OH-2026-IMG-005](../content/issues/OH-2026-IMG-005.md) | Differential | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081128460` | [OH-2026-IMG-004](../content/issues/OH-2026-IMG-004.md) | Differential | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081135903` | [OH-2026-NET-007](../content/issues/OH-2026-NET-007.md) | Differential | MEDIUM | `communication_netmanager_base` |
-| `DTS2026081136698` | [OH-2026-NET-006](../content/issues/OH-2026-NET-006.md) | Differential | MEDIUM | `communication_netmanager_base` |
-| `DTS2026081318473` | [OH-2026-PLAYER-002](../content/issues/OH-2026-PLAYER-002.md) | Algebraic — Metamorphic | MEDIUM | `multimedia_player_framework` |
-| `DTS2026081413702` | [OH-2026-IMG-008](../content/issues/OH-2026-IMG-008.md) | Differential | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081417372` | [OH-2026-IMG-010](../content/issues/OH-2026-IMG-010.md) | Reference | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081421810` | [OH-2026-IMG-007](../content/issues/OH-2026-IMG-007.md) | Differential | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081424330` | [OH-2026-IMG-006](../content/issues/OH-2026-IMG-006.md) | Reference | MEDIUM | `multimedia_image_framework` |
-| `DTS2026081440197` | [OH-2026-NAPI-003](../content/issues/OH-2026-NAPI-003.md) | Algebraic — Invariant | MEDIUM | `arkui_napi` |
-| `DTS2026081506434` | [OH-2026-NAPI-001](../content/issues/OH-2026-NAPI-001.md) | Differential | MEDIUM | `arkui_napi` |
-| `DTS2026081703440` | [OH-2026-PLAYER-003](../content/issues/OH-2026-PLAYER-003.md) | Differential | MEDIUM | `multimedia_player_framework` |
-| `DTS2026081706437` | [OH-2026-AVCODEC-005](../content/issues/OH-2026-AVCODEC-005.md) | Differential | LOW | `multimedia_av_codec` |
-| `DTS2026081713997` | [OH-2026-AVCODEC-003](../content/issues/OH-2026-AVCODEC-003.md) | Differential | MEDIUM | `multimedia_av_codec` |
-| `DTS2026081716365` | [ARK-2026-ENC-001](../content/issues/ARK-2026-ENC-001.md) | Differential | MEDIUM | `arkcompiler_runtime_core` |
-| `DTS2026081715287` | [OH-2026-MEDIALIB-003](../content/issues/OH-2026-MEDIALIB-003.md) | Differential | MEDIUM | `multimedia_media_library` |
-| `DTS2026082007640` | [OH-2026-AVCODEC-004](../content/issues/OH-2026-AVCODEC-004.md) | Differential | MEDIUM | `multimedia_av_codec` |
-| `DTS2026082009479` | [OH-2026-PLAYER-004](../content/issues/OH-2026-PLAYER-004.md) | Differential | MEDIUM | `multimedia_player_framework` |
-| `DTS2026082012348` | [OH-2026-MEDIALIB-004](../content/issues/OH-2026-MEDIALIB-004.md) | Differential | MEDIUM | `multimedia_media_library` |
-| `DTS2026082023118` | [OH-2026-DSOFTBUS-001](../content/issues/OH-2026-DSOFTBUS-001.md) | Differential | MEDIUM | `communication_dsoftbus` |
-| `DTS2026082129239` | [OH-2026-MF-002](../content/issues/OH-2026-MF-002.md) | Algebraic — Invariant | MEDIUM | `multimedia_media_foundation` |
-| `DTS2026082238400` | [OH-2026-NAPI-004](../content/issues/OH-2026-NAPI-004.md) | Algebraic — Invariant | HIGH | `arkui_napi` |
-| `DTS2026082239182` | [OH-2026-NAPI-002](../content/issues/OH-2026-NAPI-002.md) | Algebraic — Round-trip | MEDIUM | `arkui_napi` |
-| `DTS2026082239652` | [OH-2026-CAM-012](../content/issues/OH-2026-CAM-012.md) | Differential | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026082249247` | [OH-2026-IMG-011](../content/issues/OH-2026-IMG-011.md) | Algebraic — Invariant | MEDIUM | `multimedia_image_framework` |
-| `DTS2026082252519` | [OH-2026-ABILITY-008](../content/issues/OH-2026-ABILITY-008.md) | Reference | MEDIUM | `ability_ability_runtime` |
-| `DTS2026082254944` | [OH-2026-ABILITY-005](../content/issues/OH-2026-ABILITY-005.md) | Algebraic — Invariant | MEDIUM | `ability_ability_runtime` |
-| `DTS2026082261311` | [OH-2026-GFX-009](../content/issues/OH-2026-GFX-009.md) | Algebraic — Invariant | MEDIUM | `graphic_graphic_2d` |
-| `DTS2026082537775` | [OH-2026-STORAGE-002](../content/issues/OH-2026-STORAGE-002.md) | Differential | MEDIUM | `filemanagement_storage_service` |
-| `DTS2026082563048` | [ARK-2026-INT-003](../content/issues/ARK-2026-INT-003.md) | Differential | HIGH | `arkcompiler_runtime_core` |
-| `DTS2026082564627` | [OH-2026-TEL-001](../content/issues/OH-2026-TEL-001.md) | Crash-Only | HIGH | `telephony_core_service` |
-| `DTS2026082567022` | [OH-2026-CAM-013](../content/issues/OH-2026-CAM-013.md) | Negative / Error Contract | MEDIUM | `multimedia_camera_framework` |
-| `DTS2026083022516` | [OH-2026-NET-014](../content/issues/OH-2026-NET-014.md) | Differential | HIGH | `communication_netmanager_base` |
-| `DTS2026083109843` | [OH-2026-NET-011](../content/issues/OH-2026-NET-011.md) | Differential | MEDIUM | `communication_netmanager_base` |
-| `DTS2026083116823` | [OH-2026-DSOFTBUS-002](../content/issues/OH-2026-DSOFTBUS-002.md) | Negative / Error Contract | MEDIUM | `communication_dsoftbus` |
-| `DTS2026090130983` | [OH-2026-AVCODEC-006](../content/issues/OH-2026-AVCODEC-006.md) | Algebraic — Invariant | MEDIUM | `multimedia_av_codec` |
-| `DTS2026090326272` | [OH-2026-TEL-003](../content/issues/OH-2026-TEL-003.md) | Crash-Only | HIGH | `telephony_core_service` |
-| `DTS2026090525146` | [OH-2026-NET-012](../content/issues/OH-2026-NET-012.md) | Algebraic — Invariant | MEDIUM | `communication_netmanager_base` |
-| `DTS2026090526221` | [OH-2026-TEL-002](../content/issues/OH-2026-TEL-002.md) | Algebraic — Invariant | MEDIUM | `telephony_core_service` |
-| `DTS2026090527401` | [OH-2026-GFX-010](../content/issues/OH-2026-GFX-010.md) | Differential | HIGH | `graphic_graphic_2d` |
-| `DTS2026090919800` | [OH-2026-ARKUI-013](../content/issues/OH-2026-ARKUI-013.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2026090920220` | [OH-2026-ARKUI-014](../content/issues/OH-2026-ARKUI-014.md) | Differential | HIGH | `arkui_ace_engine` |
-| `DTS2026090922585` | [OH-2026-ARKUI-011](../content/issues/OH-2026-ARKUI-011.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2026091012206` | [OH-2026-ARKUI-009](../content/issues/OH-2026-ARKUI-009.md) | State Machine | HIGH | `arkui_ace_engine` |
-| `DTS2026091412083` | [OH-2026-ARKUI-016](../content/issues/OH-2026-ARKUI-016.md) | Algebraic — Invariant | HIGH | `arkui_ace_engine` |
-| `DTS2026091425514` | [OH-2026-ARKUI-017](../content/issues/OH-2026-ARKUI-017.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2026091437628` | [OH-2026-NET-013](../content/issues/OH-2026-NET-013.md) | Algebraic — Invariant | MEDIUM | `communication_netmanager_base` |
-| `DTS2026092958405` | [OH-2026-ARKUI-018](../content/issues/OH-2026-ARKUI-018.md) | Algebraic — Round-trip | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150107715` | [OH-2026-ARKUI-019](../content/issues/OH-2026-ARKUI-019.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150123188` | [OH-2026-ARKUI-020](../content/issues/OH-2026-ARKUI-020.md) | Algebraic — Metamorphic | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150153174` | [OH-2026-ARKUI-012](../content/issues/OH-2026-ARKUI-012.md) | Algebraic — Metamorphic | MEDIUM | `arkui_ace_engine` |
-| `DTS2609150153371` | [OH-2026-ARKUI-010](../content/issues/OH-2026-ARKUI-010.md) | Algebraic — Invariant | MEDIUM | `arkui_ace_engine` |
-| `DTS2608260052510` | [OH-2026-MEDIALIB-005](../content/issues/OH-2026-MEDIALIB-005.md) | Crash-Only | HIGH | `multimedia_media_library` |
-| `DTS2026101653039` | [OH-2026-GFX-011](../content/issues/OH-2026-GFX-011.md) | Algebraic — Invariant | MEDIUM | `graphic_graphic_2d` |
-
 ## Detecting property (oracle)
-
-How the bug was found. Taxonomy and strength order follow pi-pbt (`pbt-oracles`). CWE / failure-mode grouping lives in [`finding_precision_by_project.md`](finding_precision_by_project.md#archived-dts-tickets-by-bug-type).
 
 <a id="state-machine"></a>
 
@@ -453,17 +304,7 @@ Maintainer-rejected DTS. Counted in the denominator only.
 | `DTS2026081702025` | `multimedia_player_framework` | AVCSErrorToMSError OBTAIN_MEM → UNKNOWN | Shipped public `MSERR_*` — remapping is a compatibility-breaking change. |
 | `DTS2026081715017` | `multimedia_media_library` | IsValidInteger accepts partial parses | By design — incomplete consume (compat 1.000); ConvertToInt is the full-consume sibling. |
 | `DTS2026082549915` | `multimodalinput_input` | IsValidJsonPath `/data` prefix spoof | Unreachable — gate after `realpath`; in-tree paths are constants / `GetOneCfgFile` / hardcoded `/data/service/…`; no privesc; optional `"/data/"` hygiene only. |
-| `DTS2026072349266` | `multimodalinput_input` | StreamBuffer::Read(string) `rPos_` past `wPos_` via `strchr` | No object OOB (zero-fill `MAX+1`); `Write(string)` embeds NUL; multi-field decode fail-closes via `CHKRWER`; tail-string under trusted-peer; optional `memchr` hygiene. **Different free reason than** `DTS2026082549915`. |
-| `DTS2026080809055` | `filemanagement_dfs_service` | MessageHandler ctor sizes send buffer from uncapped URI length | Receive path already enforces `PATH_MAX`; only producer is system-app + `CLOUDFILE_SYNC` IPC; peer drops longer URIs; legacy ctor left as-is (`dataSize_=0` patch is unsafe). |
-| `DTS2026101648114` | `graphic_graphic_2d` | SrcRectScaleFit source-space dstRect | Composed path — GPU defaults `Gravity::RESIZE` fill in `params.matrix`; `dstRect*matrix` is the letterbox; report checked the helper in isolation. |
-
-Sources: `~/cloned/*/pbt-out/bug_reports/non-issue/` and `~/testing/*/pbt-out/bug_reports/non-issue/` (27 DTS-stamped).
-
-## Notes
-
-- Scope is DTS-submitted findings only (`internal_issue_id`).
-- **Precision** = confirmed / (confirmed + non-issues). Open / still-submitted tickets are omitted.
-- CWE / bug-type grouping: archived in [`finding_precision_by_project.md`](finding_precision_by_project.md#archived-dts-tickets-by-bug-type).
-- Detecting property follows pi-pbt oracles (`State Machine` ≻ `Differential` ≻ `Algebraic` ≻ `Reference` ≻ `Crash-Only`). One primary property per confirmed ticket.
-- Local confirmed write-ups: [`content/issues/`](../content/issues/).
+| `DTS2026072349266` | `multimodalinput_input` | StreamBuffer::Read(string) `rPos_` past `wPos_` via `strchr` | No object OOB (zero-fill `MAX+1`); `Write(string)` embeds NUL; multi-field decode fail-closes via `CHKRWER`. |
+| `DTS2026080809055` | `filemanagement_dfs_service` | MessageHandler ctor sizes send buffer from uncapped URI length | Receive path already enforces `PATH_MAX`; only producer is system-app + `CLOUDFILE_SYNC` IPC; peer drops longer URIs. |
+| `DTS2026101648114` | `graphic_graphic_2d` | SrcRectScaleFit source-space dstRect | Composed path — GPU defaults `Gravity::RESIZE` fill in `params.matrix`; `dstRect*matrix` is the letterbox. |
 

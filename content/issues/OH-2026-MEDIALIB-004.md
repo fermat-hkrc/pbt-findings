@@ -140,5 +140,4 @@ false-positive props flip to pass.
 - Sibling prefix check: `GetRelativePathFromPath`
 - PBT: `pbt-native/media_file_utils_is_file_table_path_pbt_test.cpp`,
   `pbt-native/media_file_utils_is_photo_table_path_pbt_test.cpp`
-- Local report: `multimedia_media_library/pbt-out/bug_reports/fixed/is_file_table_path_find_substr_mismatch.md`
 - Internal issue: `DTS2026082012348` (fixed in internal system)

@@ -40,6 +40,5 @@ production constants are usually whitespace-free.
 
 - Bug: `services/utils/media_utils.cpp` (`GetPackageName`)
 - Sibling: `SystemSoundManagerUtils::GetScannerFirstParameter`
-- PBT: `~/cloned/multimedia_player_framework/pbt-native/get_package_name_pbt_test.cpp`
-- Cloned report: `pbt-out/bug_reports/fixed/get_package_name_stringstream_tokenizes.md`
+- PBT: `pbt-native/get_package_name_pbt_test.cpp`
 - Internal issue: `DTS2026082009479`

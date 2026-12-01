@@ -15,6 +15,36 @@ import path from "path";
 
 const issuesDir = path.join(process.cwd(), "content", "issues");
 const pocsDir = path.join(process.cwd(), "content", "pocs");
+const docsDir = path.join(process.cwd(), "docs");
+
+const BANNED_CONTENT_PATTERNS: ReadonlyArray<{ re: RegExp; reason: string }> = [
+  { re: /~\/(?:cloned|testing|openharmony|tmp)\b/, reason: "contains personal machine path (~/*)" },
+  { re: /\/home\/[A-Za-z0-9_.-]+\//, reason: "contains local /home/<user>/ path" },
+  { re: /\.\.\/\.\.\/personal\b/, reason: "contains personal directory reference (../../personal)" },
+  { re: /^-\s+(?:Local|Cloned) report:/m, reason: "contains unarchived local/cloned report reference" },
+  { re: /fermat-hkrc\/pbt-agent\b/, reason: "contains stale fermat-hkrc/pbt-agent link" },
+  { re: /arkui_ace_engine_(?:arkts_issues|dts_bug_types|finding_precision)\.md\b/, reason: "references removed per-repo internal doc" },
+  { re: /\bfree reason\b|免责来源/, reason: "contains internal triage slang" },
+];
+
+function checkHygieneFile(relPath: string): string[] {
+  const fullPath = path.join(process.cwd(), relPath);
+  const raw = fs.readFileSync(fullPath, "utf-8");
+  const errors: string[] = [];
+  for (const { re, reason } of BANNED_CONTENT_PATTERNS) {
+    if (re.test(raw)) errors.push(reason);
+  }
+  // Verify relative .md links resolve to an existing file.
+  for (const match of raw.matchAll(/\]\(([^)#\s]+\.md)(?:#[^)\s]*)?\)/g)) {
+    const target = match[1];
+    if (/^[a-z]+:/i.test(target)) continue;
+    const resolved = path.resolve(path.dirname(fullPath), target);
+    if (!fs.existsSync(resolved)) {
+      errors.push(`broken relative markdown link: ${target}`);
+    }
+  }
+  return errors;
+}
 
 const REQUIRED_KEYS = ["id", "date", "repo", "repo_url", "title", "cwe", "status"] as const;
 const VALID_STATUSES = new Set(["CONFIRMED_FIXED", "CONFIRMED_REAL", "SUBMITTED", "PENDING", "CLOSED"]);
@@ -159,6 +189,10 @@ function validateFile(fileName: string): Result {
     }
   }
 
+  for (const err of checkHygieneFile(path.join("content", "issues", fileName))) {
+    res.errors.push(err);
+  }
+
   return res;
 }
 
@@ -174,11 +208,28 @@ function main(): number {
   }
 
   const results = files.map(validateFile);
+  const docTargets = [
+    ...(fs.existsSync(path.join(process.cwd(), "README.md")) ? ["README.md"] : []),
+    ...(fs.existsSync(docsDir)
+      ? fs
+          .readdirSync(docsDir)
+          .filter((f) => f.endsWith(".md"))
+          .sort()
+          .map((f) => path.join("docs", f))
+      : []),
+  ];
+  for (const rel of docTargets) {
+    const errors = checkHygieneFile(rel);
+    if (errors.length > 0) {
+      results.push({ file: rel, errors, warnings: [] });
+    }
+  }
+
   const withErrors = results.filter((r) => r.errors.length > 0);
   const withWarnings = results.filter((r) => r.errors.length === 0 && r.warnings.length > 0);
 
   for (const r of withErrors) {
-    console.error(`\n✗ ${r.file}`);
+    console.error(`\n[FAIL] ${r.file}`);
     for (const e of r.errors) console.error(`    ERROR: ${e}`);
     for (const w of r.warnings) console.error(`    warn:  ${w}`);
   }
@@ -188,15 +239,15 @@ function main(): number {
   }
 
   const counts = { published: 0, unpublished: 0 };
-  for (const r of results) {
-    const raw = fs.readFileSync(path.join(issuesDir, r.file), "utf-8");
+  for (const fileName of files) {
+    const raw = fs.readFileSync(path.join(issuesDir, fileName), "utf-8");
     const { data } = parseFrontmatter(raw);
     if (data.status === "CONFIRMED_FIXED" || data.status === "CONFIRMED_REAL") counts.published += 1;
     else counts.unpublished += 1;
   }
 
   console.log(
-    `\n${files.length} issues checked: ${withErrors.length} with errors, ${withWarnings.length} with warnings` +
+    `\n${files.length} issues + ${docTargets.length} docs checked: ${withErrors.length} with errors, ${withWarnings.length} with warnings` +
       ` (${counts.published} published [CONFIRMED_*], ${counts.unpublished} not shown on site [${["SUBMITTED", "PENDING", "CLOSED"].join("/")}])`
   );
 
