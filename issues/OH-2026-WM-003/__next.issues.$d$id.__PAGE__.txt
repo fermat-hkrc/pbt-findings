@@ -1,0 +1,141 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T10c2,
+## Summary
+
+`WindowHelper::IsFloatingNumber` returns **true** for digit-less tokens
+(`"."`, `"-"`, `"-."`): it filters characters (optional `-`, at most one `.`,
+digits) then `return true` with **no “at least one digit” requirement**.
+
+Config parsers treat that gate as “safe to `std::stof`” and call bare `stof`
+with no `try`/`catch`:
+
+- `WindowManagerConfig::ReadFloatNumbersConfigInfo`
+- `WindowSceneConfig::ReadFloatNumbersConfigInfo`
+
+So a digit-less float token in XML/config → gate passes →
+`std::invalid_argument` uncaught on the parse path.
+
+The same product already requires a digit in
+`ScreenSettingHelper::IsNumber` (`hasDigit`). Multi-dot is already rejected
+by both helpers.
+
+Confirmed and fixed under `DTS2026072924028`.
+
+## Vulnerable Code
+
+`utils/include/window_helper.h` — `IsFloatingNumber` (~445–463):
+
+```cpp
+static bool IsFloatingNumber(std::string str, bool allowNeg = false)
+{
+    if (str.size() == 0) return false;
+    int32_t i = 0;
+    if (allowNeg && str.at(i) == '-') i++;
+    for (; i < (int32_t)str.size(); i++) {
+        if ((str.at(i) < '0' || str.at(i) > '9') &&
+            (str.at(i) != '.' || std::count(str.begin(), str.end(), '.') > 1)) {
+            return false;
+        }
+    }
+    return true;  // no "at least one digit"
+}
+```
+
+Call sites (`window_manager_config.cpp` / `window_scene_config.cpp`):
+
+```cpp
+if (!WindowHelper::IsFloatingNumber(num, allowNeg)) {
+    return {};   // soft fail — never reached for "." / "-" / "-."
+}
+floatsValue.push_back(std::stof(num));  // throws std::invalid_argument
+```
+
+## Trigger Conditions
+
+1. A float-list config / scene XML (or equivalent) contains a digit-less token
+   `"."`, `"-"`, or `"-."` (with `allowNeg` where relevant).
+2. `IsFloatingNumber` returns true.
+3. Caller invokes bare `std::stof` → uncaught `std::invalid_argument`.
+
+Well-formed numbers (`"1.5"`, `"42"`, `".5"`) are unaffected. Stock good
+configs stay green.
+
+## Impact
+
+| Token | `IsFloatingNumber` | `std::stof` | Expected |
+|-------|--------------------|-------------|----------|
+| `"."` | **true** | throws `invalid_argument` | false / no stof |
+| `"-"` (`allowNeg`) | **true** | throws | false |
+| `"-."` | **true** | throws | false |
+| `"1.5"`, `"42"`, `".5"` | true | ok | true |
+
+- Soft skip (`return {}`) only runs when the validator is **false** — digit-less
+  never hits it.
+- **High**: live uncaught exception on a real parse path when that token
+  appears. Not heap OOB; not “every device always crashes.”
+
+## Minimal Counterexample
+
+```text
+num = "."
+IsFloatingNumber(".") == true
+std::stof(".") → throws std::invalid_argument (uncaught)
+Expected: IsFloatingNumber(".") == false → return {}
+```
+
+## How PBT Detected This
+
+Harness: `pbt-native/is_floating_number_pbt_test.cpp`. Contract: if
+`IsFloatingNumber` is true, `stof` must not throw; digit-less tokens must be
+false (sibling `ScreenSettingHelper::IsNumber`).
+
+| Property | Result |
+|----------|--------|
+| `DotAloneRejected` | **FAIL** |
+| `MinusAloneRejectedWhenAllowNeg` | **FAIL** |
+| `MinusDotRejected` | **FAIL** |
+| `DigitlessNotAccepted` | **FAIL** |
+| Valid / integer / double-dot reject | PASS |
+
+## Suggested Fix
+
+Mirror the sibling `hasDigit` latch:
+
+```diff
++        bool hasDigit = false;
+         for (; i < static_cast<int32_t>(str.size()); i++) {
+             if ((str.at(i) < '0' || str.at(i) > '9') &&
+                 (str.at(i) != '.' || std::count(str.begin(), str.end(), '.') > 1)) {
+                 return false;
+             }
++            if (str.at(i) >= '0' && str.at(i) <= '9') {
++                hasDigit = true;
++            }
+         }
+-        return true;
++        return hasDigit;
+```
+
+After fix: digit-less → false; `stof` never called on those tokens; valid
+floats unchanged.
+
+## References
+
+- Bug: `utils/include/window_helper.h` — `WindowHelper::IsFloatingNumber`
+- Callers: `wmserver/src/window_manager_config.cpp`,
+  `window_scene/session_manager/src/window_scene_config.cpp`
+- Sibling (correct): `ScreenSettingHelper::IsNumber`
+  (`window_scene/screen_session_manager/src/screen_setting_helper.cpp`)
+- Harness: `pbt-native/is_floating_number_pbt_test.cpp`
+- Related WM fixed: [OH-2026-WM-001](OH-2026-WM-001.md), [OH-2026-WM-002](OH-2026-WM-002.md)
+- Internal issue: `DTS2026072924028`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WM-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-248"," — Uncaught Exception"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: IsFloatingNumber accepts digit-less tokens → uncaught std::stof throw"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/window_window_manager","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"window_window_manager"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-29"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/include/window_helper.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072924028"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/include/window_helper.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/include/window_helper.h"}],["$","span","wmserver/src/window_manager_config.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wmserver/src/window_manager_config.cpp"}],["$","span","window_scene/session_manager/src/window_scene_config.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"window_scene/session_manager/src/window_scene_config.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

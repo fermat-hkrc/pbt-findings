@@ -1,0 +1,117 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tcb7,
+## Summary
+
+`WindowLayoutPolicyCascade::ComputeRectByAspectRatio` strips the decor frame
+from the request rect (and later the last rect) with bare `uint32_t` `-=`.
+When the request is smaller than the frame (`WINDOW_FRAME_WIDTH = 5`,
+`WINDOW_TITLE_BAR_HEIGHT = 48`, × vpr), the subtract wraps the content size
+to ~4e9 before aspect fixup, so cascade freeform geometry goes wild.
+
+Same product already saturates this subtract in `WindowLimits::Clip`
+(`safeSub`). Large windows (w,h ≫ frames) match the saturating oracle.
+Confirmed and fixed by developers (`DTS2026072921166`).
+
+## Vulnerable Code
+
+`wmserver/src/window_layout_policy_cascade.cpp` —
+`ComputeRectByAspectRatio` (~337–338; last-rect path ~365–366):
+
+```cpp
+// decor-enabled branch
+newRect.width_  -= winFrameW;  // bare uint32
+newRect.height_ -= winFrameH;
+// … later lastRect
+lastRect.width_  -= winFrameW;
+lastRect.height_ -= winFrameH;
+```
+
+At `vpr ≥ 1`, `winFrameW ≥ 10`, `winFrameH ≥ 53`. A 10×10 request then
+underflows **height** (and width at exact frameW).
+
+Root cause: no saturating subtract. When `width_`/`height_` < frame, unsigned
+wrap feeds multi-GB sizes into aspect clamp / drag fixup.
+
+## Trigger Conditions
+
+1. Main floating window has aspect ratio + decor enabled (cascade layout).
+2. Request rect is smaller than the decor strip (early / min-sized / 10×10).
+3. Bare `-=` wraps; aspect path sees ~4e9 content size.
+
+Partial mask: large windows (w,h ≫ frames) never wrap and agree with
+`safeSub`. Not every cascade resize hits the small-rect path.
+
+## Impact
+
+- Small / early / min-sized request + decor → unsigned wrap → wrong cascade
+  freeform geometry.
+- Large windows unaffected.
+- Medium: layout numbers only; no crash / heap OOB.
+
+## Minimal Counterexample
+
+```
+request: 10×10
+vpr:     1.0
+winFrameW = 10, winFrameH = 53
+
+Production:
+  W → 0              // exact frameW
+  H → 4294967253     // wrap
+
+Expected (saturating sub):
+  W → 0
+  H → 0
+```
+
+## How PBT Detected This
+
+`pbt-native/cascade_decor_pbt_test`:
+
+| Property | Result |
+|----------|--------|
+| `SmallRectDoesNotWrap` | **FAIL** (e.g. `4294967287 == 0`) |
+| `ConstructiveHeightUnderflow` | **FAIL** (`4294967253 == 0`) |
+| `LargeRectMatchesOracle` | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target cascade_decor_pbt_test
+./pbt-native/build/cascade_decor_pbt_test
+```
+
+## Suggested Fix
+
+Reuse `WindowLimits::Clip`'s saturating subtract at **both** strip sites
+(`newRect` and `lastRect`):
+
+```cpp
+auto safeSub = [](uint32_t base, uint32_t dec) {
+    return dec >= base ? 0u : base - dec;
+};
+newRect.width_  = safeSub(newRect.width_,  winFrameW);
+newRect.height_ = safeSub(newRect.height_, winFrameH);
+// same for lastRect
+```
+
+After fix: `SmallRectDoesNotWrap` / `ConstructiveHeightUnderflow` → PASS;
+large stays PASS.
+
+## References
+
+- Bug: `wmserver/src/window_layout_policy_cascade.cpp`
+  (`WindowLayoutPolicyCascade::ComputeRectByAspectRatio`)
+- Sibling saturate: `WindowLimits::Clip` in `interfaces/innerkits/wm/wm_common.h`
+- Sibling ticket: `OH-2026-WM-001` / `DTS2026072347788` (limits-path underflow)
+- PBT: `pbt-native/cascade_decor_pbt_test`
+- Internal issue: `DTS2026072921166`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WM-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-191"," — Integer Underflow (Wrap or Wraparound)"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ComputeRectByAspectRatio cascade decor strip uint32 underflow"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/window_window_manager","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"window_window_manager"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-29"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"wmserver/src/window_layout_policy_cascade.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072921166"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","wmserver/src/window_layout_policy_cascade.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wmserver/src/window_layout_policy_cascade.cpp"}],["$","span","interfaces/innerkits/wm/wm_common.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"interfaces/innerkits/wm/wm_common.h"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

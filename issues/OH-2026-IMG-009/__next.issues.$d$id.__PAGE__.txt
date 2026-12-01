@@ -1,0 +1,142 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T12cb,
+## Summary
+
+`PixelConvert::IsValidRowStride` validates that a non-zero `rowStride` is at
+least `width * bpp` (bytes per pixel). The multiplication is performed as
+`int32`, which overflows for large dimensions: e.g., `width = INT32_MAX/8+1`
+with `bpp=8` (RGBA_F16) produces a wrapped negative product, so the validator
+incorrectly accepts `rowStride=1` as valid. A sibling in `pixel_map.cpp`
+already computes the same threshold using `int64_t` to avoid overflow. Not
+High: requires unrealistic dimensions; no proven live OOB on common decode
+paths in this report. Confirmed and fixed by developers (`DTS2026073013382`).
+
+## Vulnerable Code
+
+`frameworks/innerkitsimpl/converter/src/pixel_convert.cpp`, lines 1848–1856:
+
+```cpp
+bool PixelConvert::IsValidRowStride(int32_t rowStride, const ImageInfo &imageInfo)
+{
+    if (imageInfo.pixelFormat == PixelFormat::YCBCR_P010 ||
+        imageInfo.pixelFormat == PixelFormat::YCRCB_P010) {
+        return rowStride == 0 ||
+               rowStride >= imageInfo.size.width * YUV420_P010_BYTES;  // int32 *
+    }
+    return rowStride == 0 ||
+           rowStride >= imageInfo.size.width *
+           ImageUtils::GetPixelBytes(imageInfo.pixelFormat);  // int32 *
+}
+```
+
+`imageInfo.size.width * GetPixelBytes(...)` overflows when the true bytes
+needed exceeds `INT32_MAX`. The wrapped product is negative, making the
+comparison `rowStride >= negative_value` trivially true for tiny strides.
+
+Sibling (correct) — `pixel_map.cpp`, lines 435–437:
+
+```cpp
+int64_t minRowStride = static_cast<int64_t>(width) * bytesPerPixel;
+if (srcRowStride <= 0 || srcRowStride < minRowStride) { /* fail */ }
+```
+
+## Trigger Conditions
+
+1. `IsValidBufferInfo` → `IsValidRowStride` runs on a huge image.
+2. `width * bpp` overflows `int32` (product > 2,147,483,647 bytes).
+3. The caller passes an impossibly small non-zero `rowStride` (e.g., `1`).
+
+Example: RGBA_F16 (`bpp=8`), `width=268,435,456` (`INT32_MAX/8+1`).
+
+| Quantity | Value |
+|----------|-------|
+| `width` | `268,435,456` |
+| `bpp` | `8` |
+| True bytes/row | `2,147,483,648` (> INT32_MAX) |
+| Wrapped `int32` product | `-2,147,483,648` (INT32_MIN) |
+| `1 >= INT32_MIN` | `true` → **accepts stride 1** |
+
+## Impact
+
+- Validator returns `true` for impossible `(stride, width, bpp)` combinations.
+- If a downstream convert operation trusts the row stride without further
+  bounds checks, heap OOB is possible. Full impact trace not completed in this
+  report → Medium, not security-High.
+- `pixel_map.cpp` already computes this threshold safely with `int64_t`.
+
+## Minimal Counterexample
+
+| Input | Expected | Actual |
+|-------|----------|--------|
+| `stride=1`, `RGBA_F16`, `width=INT32_MAX/8+1` | `false` | `true` |
+| `stride=0`, any format | `true` | `true` (unchanged) |
+
+## How PBT Detected This
+
+`pbt-native/is_valid_row_stride_pbt_test.cpp` — links the REAL
+`pixel_convert.cpp` (**not** a model):
+
+```cpp
+RC_PRE(pixelFormat == PixelFormat::RGBA_F16);  // bpp=8, large impact
+RC_PROPERTY(RejectsTinyStrideWhenOverflow,
+            [&](int32_t stride, int32_t width) {
+                int32_t bpp = 8;
+                // Skip if product fits in int32 (no overflow)
+                int64_t need = static_cast<int64_t>(width) * bpp;
+                RC_PRE(need > INT32_MAX);
+                // Tiny stride should be rejected
+                RC_ASSERT(!sut.IsValidRowStride(stride, ...));
+            });
+```
+
+Shrunk witness: `stride=1`, `width=268,435,456` (`INT32_MAX/8+1`).
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target is_valid_row_stride_pbt_test
+./pbt-native/build/is_valid_row_stride_pbt_test --gtest_filter='*Overflow*'
+```
+
+## Suggested Fix
+
+Compute the product using `int64_t` and reject if it exceeds `int32` range:
+
+```diff
+ bool PixelConvert::IsValidRowStride(int32_t rowStride, const ImageInfo &imageInfo)
+ {
+     if (rowStride == 0) {
+         return true;
+     }
++    int32_t bpp = (imageInfo.pixelFormat == PixelFormat::YCBCR_P010 ||
++                   imageInfo.pixelFormat == PixelFormat::YCRCB_P010)
++                      ? YUV420_P010_BYTES
++                      : ImageUtils::GetPixelBytes(imageInfo.pixelFormat);
++    if (imageInfo.size.width < 0 || bpp <= 0) {
++        return false;
++    }
++    int64_t need = static_cast<int64_t>(imageInfo.size.width) * bpp;
++    if (need > INT32_MAX) {
++        return false;
++    }
++    return rowStride >= static_cast<int32_t>(need);
+ }
+```
+
+Matches the sibling `pixel_map.cpp` pattern: compute in `int64_t`, compare
+against `int32` stride.
+
+## References
+
+- Bug: `pixel_convert.cpp` (`IsValidRowStride` int32 overflow)
+- Sibling oracle: `pixel_map.cpp` (`CreateFromPixels` int64 threshold)
+- PBT: `pbt-native/is_valid_row_stride_pbt_test.cpp`
+- Internal issue: `DTS2026073013382`0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-IMG-009"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: IsValidRowStride int32 overflow accepts impossible stride (width*bpp wraps negative)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_image_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_image_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-01-15"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/innerkitsimpl/converter/src/pixel_convert.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073013382"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/innerkitsimpl/converter/src/pixel_convert.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/converter/src/pixel_convert.cpp"}],["$","span","frameworks/innerkitsimpl/common/src/pixel_map.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/common/src/pixel_map.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

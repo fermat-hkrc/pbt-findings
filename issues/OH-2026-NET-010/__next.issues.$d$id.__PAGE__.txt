@@ -1,0 +1,102 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-010"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-758"," — Reliance on Undefined, Unspecified, or Implementation-Defined Behavior"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Ip4RuleMap::GetNetworkAddress(/0) is UB and does not yield 0.0.0.0"}],["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base/pulls/4598","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"gitcode.com/openharmony/communication_netmanager_base/pulls/4598"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-17"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026071727288"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],"$L3"]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netmanagernative/bpf/include/bitmap_manager.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}]]}]
+9:Tb6f,
+## Summary
+
+`Ip4RuleMap::GetNetworkAddress` computed the IPv4 CIDR network id with
+`addr & (0xFFFFFFFF << (32 - mask))`. Prefix `0` is `0xFFFFFFFF << 32` —
+**undefined behavior** (shift count == width, C++ [expr.shift]).
+
+At product opt on x86 a runtime prefix of 0 wraps to `<< 0` and returns
+`addr` itself. A compile-time constant `mask = 0` is poison/garbage under
+clang `-O2`/`-O3`. Two distinct hosts then look like distinct `/0` networks.
+Caller `OrInsert` treats equal network ids as the same firewall rule, so
+bitmap OR-propagation does not fire for `0.0.0.0/0`.
+
+Confirmed and fixed under `DTS2026071727288` (OpenHarmony !4598 / `880bee1c1`,
+2026-07-31). Same special-case as sibling `GetMaskByLength(0)`.
+
+IPv6 twin OOB is `OH-2026-NET-006` / `DTS2026081136698`. PAC `/0` shift UB is
+`OH-2026-NET-002` / `DTS2026070856960`.
+
+## Vulnerable Code
+
+Pre-fix body (after the `mask > 32` clamp, before !4598):
+
+```cpp
+inline uint32_t GetNetworkAddress(uint32_t addr, uint32_t mask)
+{
+    if (mask > IPV4_MAX_PREFIXLEN) {
+        mask = IPV4_MAX_PREFIXLEN;
+    }
+    return addr & (0xFFFFFFFF << (IPV4_MAX_PREFIXLEN - mask));  // UB when mask == 0
+}
+```
+
+The clamp (`3b1b99db2`) did not cover the `/0` shift-count boundary.
+
+## Trigger Conditions
+
+`NetFirewallIpParam.mask` is a `uint8_t` prefix. `GetIp4AndMask` can emit
+`mask == 0` for a full-range block (`IPV4_BIT_COUNT - cidrBits`).
+`OrInsert(item.mask)` passes that runtime prefix into `GetNetworkAddress`.
+
+## Impact
+
+High — C++ UB, plus a `0.0.0.0/0` (match-any) firewall rule does not collapse
+to one network id. Distinct hosts stay distinct `/0` keys; `OrInsert` bitmap
+OR-propagation does not fire.
+
+## Minimal Counterexample
+
+```
+GetNetworkAddress(1, 0)            // runtime prefix: 1; expected 0
+GetNetworkAddress(0xC0A80101, 0)   // runtime prefix: 0xC0A80101; expected 0
+compile-time mask = 0u             // clang -O2/-O3: poison (e.g. 32767)
+```
+
+## How PBT Detected This
+
+`pbt-native/get_network_address_pbt_test.cpp`
+
+Differential vs `GetMaskByLength`; algebraic `/0` unspecified
+(`GetNetworkAddress(addr, 0) == 0`). Witness `addr = 1`, `mask = 0`
+(runtime prefix so clang cannot constant-fold the UB).
+
+On current master the properties **pass** — regression for !4598.
+
+## Suggested Fix
+
+Landed in OpenHarmony !4598:
+
+```cpp
+if (mask == 0) {
+    return 0;
+}
+return addr & (0xFFFFFFFF << (IPV4_MAX_PREFIXLEN - mask));
+```
+
+Same special-case as `GetMaskByLength` / `vnic_manager`
+(`prefix ? (0xFFFFFFFF << (32 - prefix)) : 0`).
+
+## References
+
+- Bug: `bitmap_manager.h` — `Ip4RuleMap::GetNetworkAddress`
+- Sibling: `CommonUtils::GetMaskByLength` (`length == 0 ? 0 : …`)
+- Caller: `Ip4RuleMap::OrInsert`
+- PBT: `pbt-native/get_network_address_pbt_test.cpp`
+- Upstream: OpenHarmony !4598 / `880bee1c1`
+- IPv6 twin: `OH-2026-NET-006` / `DTS2026081136698`
+- PAC `/0` twin: `OH-2026-NET-002` / `DTS2026070856960`
+- Internal issue: `DTS2026071727288`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

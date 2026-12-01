@@ -1,0 +1,82 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"AI-2026-CONV-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: N8nWorkflowConverter maps httpRequest to COMPONENT_TYPE_PLUGIN but raises NotImplementedError instead of calling the existing implementation"}],["$","a",null,{"href":"https://gitcode.com/openJiuwen/agent-studio/issues/815","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"gitcode.com/openJiuwen/agent-studio/issues/815"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openJiuwen/agent-studio","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"agent-studio"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","2.6","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-04-23"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"converter_n8n"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"Python"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"*"}]]}],"$undefined"]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","converter_n8n.py",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"converter_n8n.py"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T9b1,
+## Summary
+
+`N8nWorkflowConverter` maps `n8n-nodes-base.httpRequest` to `COMPONENT_TYPE_PLUGIN`, but `_convert_node()` at line 704 raises `NotImplementedError` instead of calling the fully implemented `_convert_plugin_node()` method at line 2612. The implementation exists — it is simply never reached.
+
+## Vulnerable Code
+
+**The dispatch that blocks it** (`converter_n8n.py:704-709`):
+```python
+elif component_type == ComponentType.COMPONENT_TYPE_PLUGIN:
+    node_name = n8n_node.get("name", "unknown")
+    raise NotImplementedError(
+        f"Conversion of PLUGIN nodes is not supported. "
+        f"Node '{node_name}' (id: {node_id}) cannot be converted."
+    )
+```
+
+**The implementation that exists but is never called** (`converter_n8n.py:2612-2666`):
+```python
+def _convert_plugin_node(self, n8n_node: Dict, node_id: str, x_pos: int) -> Dict:
+    """Convert n8n HTTP Request or App node to OpenJiuwen Plugin component."""
+    # ... 55 lines of complete implementation ...
+    return {
+        "id": node_id,
+        "type": str(ComponentType.COMPONENT_TYPE_PLUGIN),
+        "data": {
+            "title": node_name,
+            "inputs": {
+                "pluginParam": plugin_param,
+                "inputParameters": self._build_predecessor_input_ref(node_name),
+                "_n8n_type": node_type,
+                "_n8n_params": params
+            },
+            "outputs": { ... }
+        }
+    }
+```
+
+**The mapping that routes into the dead end** (`n8n_mappings.py:130`):
+```python
+"n8n-nodes-base.httpRequest": ComponentType.COMPONENT_TYPE_PLUGIN,
+```
+
+## Trigger Conditions
+
+1. Import an n8n workflow containing an HTTP Request node (or Slack, GitHub, etc.)
+2. The node type maps to `COMPONENT_TYPE_PLUGIN`
+3. `_convert_node()` hits the `elif` branch at line 704
+4. `NotImplementedError` is raised instead of calling `_convert_plugin_node()`
+5. Workflow import fails
+
+## Impact
+
+- Cannot import n8n workflows with HTTP Request nodes
+- Cannot import n8n workflows with app nodes (Slack, GitHub, etc.)
+- 6 existing tests fail:
+  - `test_http_maps_to_plugin`
+  - `test_plugin_has_plugin_param`
+  - `test_plugin_raw_params_stored`
+  - `test_plugin_outputs_structure`
+  - `test_plugin_connected_to_end`
+  - `test_slack_app_node_maps_to_plugin`
+
+## Suggested Fix
+
+One-line change — call the existing method instead of raising:
+
+```python
+elif component_type == ComponentType.COMPONENT_TYPE_PLUGIN:
+    return self._convert_plugin_node(n8n_node, node_id, x_pos)
+```3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

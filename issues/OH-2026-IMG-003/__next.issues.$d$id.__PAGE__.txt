@@ -1,0 +1,115 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-IMG-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-480"," — Use of Incorrect Operator"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Matrix::SetTranslate tags IDENTITY when either axis is zero"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_image_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_image_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/innerkitsimpl/converter/src/matrix.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073015200"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/innerkitsimpl/converter/src/matrix.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/converter/src/matrix.cpp"}],["$","span","frameworks/innerkitsimpl/converter/src/basic_transformer.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/converter/src/basic_transformer.cpp"}],["$","span","frameworks/innerkitsimpl/converter/src/post_proc.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/converter/src/post_proc.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":"$L3"}],"$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:Te5c,
+## Summary
+
+`Matrix::SetTranslate` stores translation floats correctly but tags
+`operType = IDENTITY` when **either** axis is zero (`tx == 0 || ty == 0`).
+Dispatch keys off `operType`, so pure-X or pure-Y pans are treated as a
+**no-op** by `GetXYProc` / `IdentityXY` / `Invert`. Axis-aligned pans are the
+common case. Both axes nonzero still OK. Sibling `SetScale` correctly uses
+**both-axes** identity: `(sx == 1 && sy == 1)`.
+
+High = wrong image geometry on common axis-aligned pan when this Matrix stack
+is used — not process crash. Confirmed and fixed by developers
+(`DTS2026073015200`).
+
+## Vulnerable Code
+
+`frameworks/innerkitsimpl/converter/src/matrix.cpp` — `SetTranslate` (~35):
+
+```cpp
+*this = Matrix(1, 0, tx, 0, 1, ty, 0, 1, 1,
+    (tx == 0 || ty == 0) ? IDENTITY : TRANSLATE);  // || wrong — either axis 0 → IDENTITY
+
+// sibling SetScale ~41-45 — correct connective
+*this = Matrix(..., (sx == 1 && sy == 1) ? IDENTITY : SCALE);
+```
+
+`fMat_` still holds `(tx, ty)`. `TransXY` only runs when `operType == TRANSLATE`;
+`IdentityXY` / `Invert` `IsIdentity()` when `operType == 0` ignore translation.
+
+Consumers: `GetXYProc` → `IdentityXY` / `TransXY`; `Invert`; 
+`BasicTransformer::SetTranslateParam` → concat / map / `GetDstDimension`;
+`post_proc` translate path.
+
+Root cause: wrong connective — “either axis zero” ≠ “no translation.”
+
+## Trigger Conditions
+
+1. Caller invokes `SetTranslate(tx, ty)` with exactly one of `tx`, `ty` nonzero
+   (pure-X or pure-Y pan).
+2. Matrix is tagged `IDENTITY` despite non-zero translation in `fMat_`.
+3. Downstream map / invert / dimension paths take the identity early-out →
+   pan is a no-op.
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| Pure-X / pure-Y `SetTranslate` then `GetXYProc` / pixel map loop | **no-op** transform |
+| `Invert` on axis translate | identity early-out → inv not `-t` |
+| `GetDstDimension` TRANSLATE bit | may **skip** size expand for one-axis pan |
+| `SetTranslate(tx,ty)` both nonzero | OK |
+| `GetTransX/Y` | still return stored floats (latent; dispatch wrong) |
+
+Honest limits:
+- High = **wrong image geometry** on common axis-aligned pan — not SA crash.
+- Skia / other `pixel_map` matrix types out of scope; this is
+  `converter/matrix.cpp`.
+
+## Minimal Counterexample
+
+| Call | Expected | Actual |
+|------|----------|--------|
+| `SetTranslate(5, 0)` | TRANSLATE; `(10,20)→(15,20)`; inv `tx=-5` | **IDENTITY**; point unchanged; inv identity |
+| `SetTranslate(0, 7)` | TRANSLATE | **IDENTITY** |
+| `SetTranslate(5, 7)` | TRANSLATE | OK |
+| `SetTranslate(0, 0)` | IDENTITY | OK |
+
+## How PBT Detected This
+
+`pbt-native/matrix_axis_translate_bugs_pbt_test`:
+
+| Test | Result |
+|------|--------|
+| `AxisTranslateMapsPoints` | **FAIL** |
+| `AxisTranslateInvertNegates` | **FAIL** |
+| `AxisTranslateNotIdentityType` | **FAIL** (`operType == 0`) |
+| `FixedWitnesses` | **FAIL** |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target matrix_axis_translate_bugs_pbt_test
+./pbt-native/build/matrix_axis_translate_bugs_pbt_test
+```
+
+## Suggested Fix
+
+Match `SetScale` both-axes pattern:
+
+```cpp
+*this = Matrix(1, 0, tx, 0, 1, ty, 0, 1, 1,
+    (tx == 0 && ty == 0) ? IDENTITY : TRANSLATE);
+```
+
+After fix: axis-translate props → PASS; `(0,0)` stays IDENTITY.
+
+## References
+
+- Bug: `frameworks/innerkitsimpl/converter/src/matrix.cpp` (`SetTranslate`;
+  sibling `SetScale`)
+- Consumers: `GetXYProc` / `TransXY` / `IdentityXY` / `Invert`;
+  `BasicTransformer::SetTranslateParam`; `post_proc` translate path
+- PBT: `pbt-native/matrix_axis_translate_bugs_pbt_test.cpp`
+- Internal issue: `DTS2026073015200`
+3:["$","$L7",null,{"content":"$8"}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

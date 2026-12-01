@@ -1,0 +1,103 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tb42,
+## Summary
+
+`ToAnonymousIp` redacts only if a classifier regex matches; otherwise it
+returns `input`. IPv6 CIDR must hit `IPV6_MASK_PATTERN`. The prefix suffix
+was `1[0-2][0-8]|[1-9]\d|[1-9]` — 1–128 **except 0, 109, and 119**
+(`1[0-2][0-8]` last digit is 0–8). Unmatched CIDR falls through unredacted.
+
+Live logs pass `addr/prefix`: `Network::UpdateRoutes` builds
+`address_ + "/" + prefixlen_`; `NetsysNativeService::NetworkAddRoute` logs
+`ToAnonymousIp(destination)` on `%{public}s`. IPv6 default is prefix **0**
+(`Route::IsIpv6Default`). `/64` redacted; `/0` did not.
+
+Sibling `IP_MASK_PATTERN` already includes IPv4 `/0`. Same-file
+`MAX_IPV6_PREFIX_LENGTH` is 128. Distinct from the compressed-`::` leak
+(`OH-2026-NET-001` / `DTS2026062926934`).
+
+Confirmed and fixed under `DTS2026090525146` (`f3c54b9da`: prefix
+`12[0-8]|1[01]\d|[1-9]\d|\d`).
+
+## Vulnerable Code
+
+`utils/common_utils/src/netmanager_base_common_utils.cpp` `IPV6_MASK_PATTERN`:
+
+```cpp
+const std::regex IPV6_MASK_PATTERN{
+    "([\\da-fA-F]{0,4}:){2,7}([\\da-fA-F]{0,4})/(1[0-2][0-8]|[1-9]\\d|[1-9])"};
+```
+
+`ToAnonymousIp` then:
+
+```cpp
+if (std::regex_match(maskedResult, IPV6_PATTERN) ||
+    std::regex_match(maskedResult, IPV6_MASK_PATTERN)) {
+    return MaskIpv6(maskedResult);
+}
+return input;
+```
+
+`MaskIpv6` already stops at `/` and keeps the suffix; the classifier was the
+bug.
+
+## Trigger Conditions
+
+Any IPv6 dest logged as `addr/0` (default route), `/109`, or `/119`. No
+special configuration. `/64` and IPv4 `0.0.0.0/0` were already redacted.
+
+## Impact
+
+Medium — full IPv6 on HiLog `%{public}s` for default-route `/0` (and regex
+holes `/109`, `/119`). No crash / UB.
+
+## Minimal Counterexample
+
+```
+ToAnonymousIp("2001:db8:1:2:3:4:5:6/64")   // contains * (control)
+ToAnonymousIp("2001:db8:1:2:3:4:5:6/0")    // equals input
+ToAnonymousIp("2001:db8:1:2:3:4:5:6/109")  // equals input
+ToAnonymousIp("2001:db8:1:2:3:4:5:6/119")  // equals input
+ToAnonymousIp("0.0.0.0/0")                 // redacted (IPv4 sibling)
+```
+
+## How PBT Detected This
+
+`pbt-native/to_anonymous_ip_redact_pbt_test.cpp` `Ipv6CidrEveryPrefixRedacted`:
+
+```
+∀ POSIX IPv6 ip, p ∈ 0..128.
+ToAnonymousIp(ip+"/"+p) ≠ cidr and contains *
+```
+
+Shrunk to `/119`; `/0` and `/109` fail the same regex.
+
+## Suggested Fix
+
+Same shape as sibling `IP_MASK_PATTERN` (longest alternative first, `\d`
+includes 0), for 0–128:
+
+```cpp
+const std::regex IPV6_MASK_PATTERN{
+    "([\\da-fA-F]{0,4}:){2,7}([\\da-fA-F]{0,4})/(12[0-8]|1[01]\\d|[1-9]\\d|\\d)"};
+```
+
+`/129` still fails. `MaskIpv6` unchanged.
+
+## References
+
+- Bug: `netmanager_base_common_utils.cpp` `IPV6_MASK_PATTERN`
+- Sibling: `IP_MASK_PATTERN` (IPv4 `/0` already redacts)
+- Related: `OH-2026-NET-001` / `DTS2026062926934` (compressed `::` leak, same function)
+- PBT: `pbt-native/to_anonymous_ip_redact_pbt_test.cpp`
+- Internal issue: `DTS2026090525146` (`f3c54b9da`)
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-012"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-212"," — Improper Removal of Sensitive Information Before Storage or Transfer"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ToAnonymousIp leaves IPv6 CIDR with prefix 0, 109, or 119 unredacted"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-09-05"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026090525146"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/common_utils/src/netmanager_base_common_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

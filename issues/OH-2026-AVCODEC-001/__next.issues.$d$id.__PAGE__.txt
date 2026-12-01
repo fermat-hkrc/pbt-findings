@@ -1,0 +1,142 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-AVCODEC-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: HLS segment byterange offset_+length_-1 wraps in uint32_t → dropped / wrong range"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_av_codec","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_av_codec"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-24"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/media_engine/plugins/source/http_source/hls/hls_segment_manager.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072438019"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/media_engine/plugins/source/http_source/hls/hls_segment_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_engine/plugins/source/http_source/hls/hls_segment_manager.cpp"}],["$","span","services/media_engine/plugins/source/http_source/hls/playlist_downloader.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_engine/plugins/source/http_source/hls/playlist_downloader.h"}],["$","span","services/media_engine/plugins/source/http_source/hls/m3u8.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_engine/plugins/source/http_source/hls/m3u8.cpp"}],"$L3"]}]]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","span","services/media_engine/plugins/source/http_source/download/downloader.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_engine/plugins/source/http_source/download/downloader.cpp"}]
+9:T11f9,
+## Summary
+
+`HlsSegmentManager::ConfigureAndDownload` computes the inclusive HTTP Range end
+as `playInfo.offset_ + playInfo.length_ - 1` with both fields **`uint32_t`**.
+When mathematical `offset + length > 2^32`, the sum wraps before widening to
+`int64_t` for `SetRangePos`, so production end is `math_end - 2^32` and always
+`< offset`. Downstream `BeginDownload` then drops the range (`endPos_ <= 0` →
+start forced to 0) or gets a non-positive `requestSize`.
+
+Playlist-driven correctness / playback failure. Not a trust-boundary bypass:
+playlist author already controls segment URLs and legitimate ranges. Confirmed
+and fixed by developers (`DTS2026072438019`).
+
+## Vulnerable Code
+
+`services/media_engine/plugins/source/http_source/hls/hls_segment_manager.cpp`
+(`ConfigureAndDownload` ~328):
+
+```cpp
+if (!playInfo.rangeUrl_.empty()) {
+    if (!isRequestWholeFile) {
+        downloadRequest->SetRangePos(
+            playInfo.offset_,
+            playInfo.offset_ + playInfo.length_ - 1);  // all uint32_t
+    }
+}
+```
+
+Types: `PlayInfo::offset_` / `length_` are `uint32_t` (`playlist_downloader.h`).
+Operands come from `#EXT-X-BYTERANGE` via `Attribute::GetByteRange` →
+`M3U8::UpdateByteRange` with **no check** before assignment into `uint32_t`.
+
+Root cause: `(uint32 + uint32) - 1u` in the uint32 domain, then cast to
+`int64_t`. Widen **before** add/sub.
+
+## Trigger Conditions
+
+1. Playlist supplies `#EXT-X-BYTERANGE` such that `length_ > 0` (range path
+   entered) and mathematical `offset + length > 2^32`.
+2. `ConfigureAndDownload` runs with non-empty `rangeUrl_`.
+3. Wrapped end is `< offset` (often `0`); `BeginDownload` drops or mis-sizes
+   the range.
+
+Concrete playlist (syntactically valid):
+
+```
+#EXTM3U
+#EXT-X-TARGETDURATION:10
+#EXTINF:10.0,
+#EXT-X-BYTERANGE:2@4294967295
+segment.mp4
+#EXT-X-ENDLIST
+```
+
+→ `SetRangePos(4294967295, 0)` → `endPos_ <= 0` → range dropped, read from
+file start.
+
+## Impact
+
+- **Lost/wrong byterange on download** when wrap yields `end < start` or
+  `end == 0` — not a clean inverted `Range:` header for the primary witnesses.
+- Playback failure or wrong slice of a same-URL byterange asset (malformed
+  playlist, or single-file VOD whose offset+length crosses 2³²).
+- Medium: correctness on live download path; playlist author already chooses
+  URLs. Deeper ceiling: `uint32_t` storage still cannot represent single-file
+  VOD offsets/lengths past 4 GiB even after the expression is widened.
+
+## Minimal Counterexample
+
+```
+offset = 2
+length = 0xFFFFFFFF   // UINT32_MAX; length > 0 → range path used
+
+// association: (offset + length) - 1u  in uint32
+Production end: static_cast<int64_t>(2u + 0xFFFFFFFFu - 1u)
+              = static_cast<int64_t>(0)     // 2+max → 1; 1-1 → 0
+Secure end:     2 + 4294967295 - 1 = 4294967296
+
+SetRangePos(2, 0)
+// BeginDownload: endPos_ <= 0 → startPos_ = 0,
+// requestSize_ = FIRST_REQUEST_SIZE  — range dropped
+```
+
+Also: `offset = 0x80000000`, `length = 0x80000001` → end `0` (same drop path).
+
+## How PBT Detected This
+
+`pbt-native/hls_byterange_end_pbt_test` — expression mismatch only (HTTP header /
+`BeginDownload` path code-traced, not PBT-linked):
+
+| Property / test | Result |
+|-----------------|--------|
+| `SmallRangeAgreesWithSecure` | PASS |
+| `EndNotBeforeStartWhenLengthPositive` | **FAIL** (wrap cases) |
+| `ProductionMatchesSecure` | **FAIL** (wrap cases) |
+| `Uint32WrapYieldsWrongEnd` | **FAIL** (documents expr gap) |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target hls_byterange_end_pbt_test
+./pbt-native/build/hls_byterange_end_pbt_test
+```
+
+## Suggested Fix
+
+Widen before add/sub:
+
+```cpp
+const int64_t start = static_cast<int64_t>(playInfo.offset_);
+const int64_t end =
+    static_cast<int64_t>(playInfo.offset_) + static_cast<int64_t>(playInfo.length_) - 1;
+downloadRequest->SetRangePos(start, end);
+```
+
+Optional follow-ups (not required to close the expr bug): cap/reject absurd
+`length` before download; promote `offset_` / `length_` beyond `uint32_t` if
+>4 GiB byterange VOD is in scope.
+
+## References
+
+- Bug: `hls_segment_manager.cpp` (`ConfigureAndDownload`)
+- Types: `playlist_downloader.h` (`PlayInfo::offset_` / `length_`)
+- Parse: `m3u8.cpp` (`UpdateByteRange`); `hls_tags.cpp` (`GetByteRange`)
+- Downstream: `downloader.cpp` (`SetRangePos`, `BeginDownload` `endPos_ <= 0`)
+- Map-path contrast only (alloc/`size_t` hygiene, not segment parity):
+  `m3u8.cpp` length cap + `offset <= SIZE_MAX - length`
+- PBT: `pbt-native/hls_byterange_end_pbt_test`
+- Internal issue: `DTS2026072438019`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

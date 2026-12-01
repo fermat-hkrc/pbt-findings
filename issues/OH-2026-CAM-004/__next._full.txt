@@ -1,0 +1,157 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[39756,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+4:I[37457,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+b:I[68027,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default",1]
+:HL["/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","style"]
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"P":null,"c":["","issues","OH-2026-CAM-004"],"q":"","i":false,"f":[[["",{"children":["issues",{"children":[["id","OH-2026-CAM-004","d",null],{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",16],[["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":["$","body",null,{"className":"antialiased","style":{"background":"#0a0a0a","color":"#ededed"},"children":[["$","nav",null,{"className":"border-b border-[#262626] bg-[#0a0a0a]/80 backdrop-blur-sm sticky top-0 z-50","children":["$","div",null,{"className":"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8","children":["$","div",null,{"className":"flex items-center justify-between h-14","children":[["$","div",null,{"className":"flex items-center gap-8","children":[["$","$L2",null,{"href":"/","className":"text-lg font-bold tracking-tight text-white flex items-center gap-2","children":[["$","span",null,{"className":"text-blue-500","children":"◆"}],"PBT Findings"]}],["$","div",null,{"className":"hidden sm:flex items-center gap-1","children":[["$","$L2",null,{"href":"/","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Dashboard"}],["$","$L2",null,{"href":"/confirmed","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Confirmed"}],["$","$L2",null,{"href":"/dts","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"DTS"}]]}]]}],["$","a",null,{"href":"https://github.com/fermat-hkrc/pbt-findings","target":"_blank","rel":"noopener noreferrer","className":"text-sm text-[#a3a3a3] hover:text-white transition-colors flex items-center gap-1.5","children":[["$","svg",null,{"className":"w-4 h-4","fill":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"d":"M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"}]}],"GitHub"]}]]}]}]}],["$","main",null,{"className":"flex-1","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":"$L5"}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]]}],{"children":["$L6",{"children":["$L7",{"children":["$L8",{},null,false,null]},null,false,"$@9"]},null,false,"$@9"]},null,false,null],"$La",false]],"m":"$undefined","G":["$b",["$Lc"]],"S":true,"h":null,"s":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"DkGiYDhQN2Q93LkAzZDrx"}
+e:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"ViewportBoundary"]
+14:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"MetadataBoundary"]
+5:["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]
+6:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+7:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+8:["$","$1","c",{"children":["$Ld",[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true,"nonce":"$undefined"}]],["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}]
+11:[]
+9:"$W11"
+a:["$","$1","h",{"children":[null,["$","$L12",null,{"children":"$L13"}],["$","div",null,{"hidden":true,"children":["$","$L14",null,{"children":["$","$f",null,{"name":"Next.Metadata","children":"$L15"}]}]}],null]}]
+c:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+d:["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-CAM-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-369"," — Divide By Zero"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: sensor-exposure numerator/(denominator/1e6) SIGFPE when |denominator| < 1e6"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_camera_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_camera_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-20"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/native/camera/base/src/session/capture_session.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072011242"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/native/camera/base/src/session/capture_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/camera/base/src/session/capture_session.cpp"}],["$","span","frameworks/native/camera/extension/src/session/profession_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/camera/extension/src/session/profession_session.cpp"}],["$","span","frameworks/native/camera/extension/src/session/time_lapse_photo_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/camera/extension/src/session/time_lapse_photo_session.cpp"}]]}]]}]]}],"$L16","$undefined"]}]
+17:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+18:T156a,
+## Summary
+
+Six camera-session call sites convert a HAL exposure-time rational
+`(numerator, denominator)` to microseconds with:
+
+```cpp
+CHECK_RETURN*_ELOG(denominator == 0, ...);
+constexpr int32_t timeUnit = 1000000;
+uint32_t value = static_cast<uint32_t>(numerator / (denominator / timeUnit));
+```
+
+The guard only rejects `denominator == 0`. The inner divisor
+`denominator / timeUnit` is zero for every `|denominator| < 1_000_000`
+(e.g. `1`, `1000`, `999999`, `-1`) — values that pass the guard — so the
+outer integer division is **divide-by-zero → SIGFPE**.
+
+Well-formed HAL tables that use nanosecond scale (`num / 1e9`) are safe
+(`1e9 / 1e6 = 1000`), but dens on the ms scale, unit scale, or truncated
+metadata hit the trap. The formula is on default session/status paths
+(`GetSensorExposureTimeRange`, `ProcessSensorExposureTimeChange`, time-lapse,
+profession, AR) — not hook-gated.
+
+Confirmed and fixed by developers (same P1 divisor class as the beauty
+`range.size()-1` SIGFPE, OH-2026-CAM-002).
+
+## Vulnerable Code
+
+Same formula at 6 sites:
+
+| File | Function |
+|------|----------|
+| `frameworks/native/camera/base/src/session/capture_session.cpp` | `ProcessSensorExposureTimeChange`, `GetSensorExposureTimeRange`, AR exposure block |
+| `frameworks/native/camera/extension/src/session/profession_session.cpp` | `ProcessSensorExposureTimeChange` |
+| `frameworks/native/camera/extension/src/session/time_lapse_photo_session.cpp` | `ProcessExposureChange`, `GetSupportedExposureRange` |
+
+```cpp
+CHECK_RETURN*_ELOG(denominator == 0, ...);
+constexpr int32_t timeUnit = 1000000;
+uint32_t value = static_cast<uint32_t>(numerator / (denominator / timeUnit));
+//                                                    ^^^^^^^^^^^^^^^^^^^^
+//                                                    0 when |den| < 1e6
+```
+
+Root cause: the reject set `{0}` and the safe set for the formula
+`{ d | d / 1e6 != 0 }` (i.e. `|d| >= 1e6`) disagree. Any accepted
+`denominator` with `|denominator| < timeUnit` yields a zero inner divisor.
+
+## Trigger Conditions
+
+1. A HAL ability table, status callback, or SystemApi exposure-range query
+   supplies a rational with `denominator != 0` and `|denominator| < 1_000_000`
+   (e.g. `1`, `1000`, `999999`, `-1`).
+2. Any of the 6 call sites runs the conversion (app-callable via
+   `GetSensorExposureTimeRange` / SystemApi exposure range, or HAL status
+   callbacks on profession / time-lapse / AR / base session paths).
+3. Inner `denominator / 1000000` is `0`; outer integer division faults with
+   SIGFPE and aborts the process.
+
+## Impact
+
+- **Crash (SIGFPE)** on GetSensorExposureTimeRange / status
+  ProcessSensorExposureTimeChange / time-lapse / profession / AR paths when
+  the HAL rational uses a scale other than exact-µs denominator `1_000_000`
+  (or a larger multiple such as ns).
+- **Medium:** default-build, app-callable session paths; field likelihood
+  low–moderate because well-formed HAL tables often use ns scale, but any
+  ms-scale / unit-scale / truncated metadata dens hit the trap. Same
+  divisor-class as the beauty single-element SIGFPE already fixed.
+
+## Minimal Counterexample
+
+| numerator | denominator | production guard | `den/1e6` | result |
+|-----------|-------------|------------------|-----------|--------|
+| any | `0` | reject | — | early return |
+| `10000000` | `1000000000` | accept | `1000` | `10000` µs (OK) |
+| `1000` | `1` | **accept** | `0` | **SIGFPE** |
+| `500` | `1000` | **accept** | `0` | **SIGFPE** |
+| `1` | `999999` | **accept** | `0` | **SIGFPE** |
+| `1` | `-1` | **accept** | `0` | **SIGFPE** |
+
+Standalone confirmation of the production arithmetic
+(`capture_session.cpp:3445`):
+
+```c
+int32_t numerator = 1000, denominator = 1;  // passes denominator == 0 guard
+const int timeUnit = 1000000;
+uint32_t value = (uint32_t)(numerator / (denominator / timeUnit));
+// → Floating point exception (core dumped)  exit=136 (SIGFPE)
+```
+
+## How PBT Detected This
+
+`pbt-native/sensor_exposure_time_pbt_test` — properties that assert the inner
+divisor is non-zero for every accepted denominator:
+
+| Property | Result |
+|----------|--------|
+| `MultipleOfTimeUnit_InnerDivisorNonZero` | PASS |
+| `DenZero_Rejected` / `NanoScale_TenMs` | PASS |
+| `AcceptedDen_InnerDivisorMustBeNonZero` | **FAIL** |
+| `SmallPositiveDen_MustNotHaveZeroDivisor` | **FAIL** |
+| `SmallNegativeDen_MustNotHaveZeroDivisor` | **FAIL** |
+| BugDocs `DenOne` / `DenThousand` `EXPECT_DEATH` | documents SIGFPE |
+
+## Suggested Fix
+
+Prefer a 64-bit multiply form that is correct for any non-zero `denominator`
+and removes the inner zero trap; apply once in a shared helper and replace all
+6 sites:
+
+```cpp
+CHECK_RETURN_ELOG(denominator == 0, ...);
+constexpr int32_t timeUnit = 1000000;
+uint32_t value = static_cast<uint32_t>(
+    static_cast<int64_t>(numerator) * timeUnit / denominator);
+```
+
+Minimal alternative: also reject `|denominator| < timeUnit` (or
+`denominator / timeUnit == 0`) before the existing formula.
+
+## References
+
+- Bug (6 sites): `capture_session.cpp` (`ProcessSensorExposureTimeChange`,
+  `GetSensorExposureTimeRange`, AR block), `profession_session.cpp`,
+  `time_lapse_photo_session.cpp`
+- PBT: `pbt-native/sensor_exposure_time_{compat.h,real.cpp,pbt_test.cpp}`
+- Cousin (same divisor class, fixed): OH-2026-CAM-002 /
+  `switch_beauty_val_single_element_range_sigfpe` (beauty `range.size()-1`)
+- Upstream signal: exposure-time related issue #4190 / PR setSensorExposureTime
+- Internal issue: `DTS2026072011242`
+16:["$","div",null,{"className":"mb-8","children":["$","$L17",null,{"content":"$18"}]}]
+13:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+10:null
+15:[["$","title","0",{"children":"PBT Findings — Property-Based Testing Bug Tracker"}],["$","meta","1",{"name":"description","content":"Security vulnerabilities and bugs discovered through Property-Based Testing."}]]

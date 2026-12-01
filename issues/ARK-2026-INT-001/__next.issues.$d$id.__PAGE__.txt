@@ -1,0 +1,155 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T132a,
+## Summary
+
+`ark::verifier::NumToStr(Int val, ...)` negates negative inputs before digit extraction. For the minimum signed integer (`INT_MIN` / `INT32_MIN`), the positive magnitude cannot be represented in the same signed type, so `val = -val` is signed-overflow undefined behaviour. On the current toolchain this produces garbage diagnostic text instead of the expected decimal representation.
+
+No in-tree caller was found to pass `INT_MIN` at the time of discovery; existing callers pass non-negative values or exclude the minimum sentinel before calling. The impact is a latent/future hardening risk and a sanitizer failure.
+
+## Contract
+
+`static_core/verification/util/str.h:39-40`:
+
+```cpp
+template <typename Int, typename = std::enable_if_t<std::is_integral_v<Int>>>
+PandaString NumToStr(Int val, Int base = 10, size_t width = 0)
+```
+
+`static_core/verification/util/str.h:43-47`:
+
+```cpp
+if (val < 0) {
+    neg = true;
+    val = -val;
+}
+```
+
+Formatting an integral value should produce the corresponding textual representation. For base-10 signed integers, `NumToStr(n)` must match `std::to_string(n)`, including the minimum representable value.
+
+## Vulnerable Code
+
+`static_core/verification/util/str.h`, lines 43–47:
+
+```cpp
+if (val < 0) {
+    neg = true;
+    val = -val;   // BUG: signed overflow when val == INT_MIN
+}
+```
+
+`-INT_MIN` cannot be represented in a signed `int` on two's-complement machines. C++ signed overflow is undefined behaviour; UBSan reports it at runtime.
+
+## Root Cause
+
+The digit-extraction loop operates on a signed type. To handle negative values the code negates `val` into the same signed type, which overflows for the minimum representable value. The overflow is not caught by the existing test suite because the only negative-value test uses `-1456`, an ordinary value whose positive magnitude is representable.
+
+## Minimal Counterexample
+
+```cpp
+int32_t n = std::numeric_limits<int32_t>::min();
+auto got = ark::verifier::NumToStr(n);
+```
+
+Expected:
+
+```
+-2147483648
+```
+
+Actual on the current toolchain:
+
+```
+-./,),(-*,(
+```
+
+UBSan output:
+
+```
+runtime error: negation of -2147483648 cannot be represented in type 'int';
+cast to an unsigned type to negate this value to itself
+```
+
+## When the Bug Triggers
+
+### Non-triggering: ordinary negative values
+
+```cpp
+NumToStr(-1456) == "-1456"  // passes — 1456 is representable
+```
+
+### Trigger: minimum signed value
+
+```cpp
+NumToStr(std::numeric_limits<int32_t>::min())  // UB — positive magnitude overflows
+```
+
+## Why Existing Tests Missed It
+
+`static_core/verification/util/tests/str_test.cpp:47` tests `NumToStr(-1456_I) == "-1456"`, proving negative formatting is intended, but it only covers an ordinary value. No test covers the signed minimum where negation overflows.
+
+## How PBT Detected This
+
+A RapidCheck differential property compared `NumToStr` output against `std::to_string` for random `int32_t` inputs. The triage property excluded the exact failing value:
+
+```cpp
+RC_PRE(val != std::numeric_limits<int32_t>::min());
+// INT32_MIN: -val overflows inside NumToStr; exclude it.
+```
+
+A dedicated `BugDocs` test removes that exclusion and pins `INT_MIN` as required behaviour, confirming the failure:
+
+```
+[ RUN      ] StrPbt_BugDocs.NumToStrHandlesIntMin
+Expected equality of these values:
+  std::string(got)    Which is: "-./,),(-*,("
+  std::to_string(n)   Which is: "-2147483648"
+[  FAILED  ] StrPbt_BugDocs.NumToStrHandlesIntMin
+```
+
+## Suggested Fix
+
+Compute the magnitude in an unsigned type to avoid signed overflow entirely:
+
+```cpp
+using UInt = std::make_unsigned_t<Int>;
+const bool neg = val < 0;
+UInt uval = neg ? static_cast<UInt>(-(val + 1)) + 1 : static_cast<UInt>(val);
+const auto ubase = static_cast<UInt>(base);
+
+do {
+    char c = static_cast<char>(uval % ubase);
+    constexpr char LETTER_DIGIT_START = static_cast<char>(10);
+    if (c >= LETTER_DIGIT_START) {
+        c += 'a' - LETTER_DIGIT_START;
+    } else {
+        c += '0';
+    }
+    result.insert(0, 1, c);
+    uval /= ubase;
+} while (uval);
+```
+
+The key change is replacing `val % base` / `val = val / base` with `uval % ubase` / `uval /= ubase` so the digit loop runs on an unsigned type throughout.
+
+## Impact
+
+The overflow produces garbage verifier diagnostic text but does not affect verifier accept/reject decisions; no in-tree caller was found to pass `INT_MIN` at the time of discovery. The primary risk is a UBSan failure and a latent correctness hazard if future callers extend coverage to the full signed integer range.
+
+## References
+
+- Bug: `static_core/verification/util/str.h:46` — `val = -val`
+- Template declaration: `static_core/verification/util/str.h:39-40`
+- Existing negative-value oracle: `static_core/verification/util/tests/str_test.cpp:47`
+- PBT exclusion comment: `pbt-native/str_pbt_test.cpp:77`
+- BugDocs regression test: `pbt-native/str_pbt_test.cpp:282`
+- Internal issue: `DTS2026062916398`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-INT-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: NumToStr(INT_MIN) triggers signed-overflow undefined behaviour in verifier diagnostic formatter"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","0.1","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-29"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"static_core/verification/util/str.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026062916398"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","static_core/verification/util/str.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/verification/util/str.h"}],["$","span","static_core/verification/util/tests/str_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/verification/util/tests/str_test.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

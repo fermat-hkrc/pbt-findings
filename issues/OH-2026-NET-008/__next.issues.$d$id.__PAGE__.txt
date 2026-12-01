@@ -1,0 +1,88 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T887,
+## Summary
+
+`CommonUtils::StrToUint64` used `strtoull`. POSIX `strtoull("-1")` wraps to
+`2^64-1` without setting `ERANGE`, so `StrToUint64("-1", 0)` returned
+`UINT64_MAX` instead of `defaultErr`. A leading minus is not a uint64 numeral.
+
+Twin `StrToUint` (uint32) used to reject the same wrap via `result > UINT32_MAX`.
+`StrToUint64` had no such ceiling (`result > UINT64_MAX` never fires).
+
+Confirmed and fixed under `DTS2026071727054` (upstream `21584d87f` switched
+the helper to `std::from_chars`, which rejects `'-'`).
+
+## Vulnerable Code
+
+Old `StrToUint64` (`netmanager_base_common_utils.cpp`):
+
+```cpp
+uint64_t result = std::strtoull(value.c_str(), &pEnd, 0);
+if (pEnd == value.c_str() || errno == ERANGE) {
+    return defaultErr;
+}
+return result;
+```
+
+Caller: `route_manager.cpp` — `StrToUint64(maskLenStr, UINT64_MAX)`.
+
+## Trigger Conditions
+
+Input is a decimal string with a leading minus (`"-1"`,
+`"-9223372036854775808"`). `errno` is not `ERANGE`; the wrap looks in-range.
+
+## Impact
+
+`"-1"` is indistinguishable from a successful `UINT64_MAX`. Medium — silent
+wrong unsigned value, not a crash. Official unit test only covered `""` and
+`"100"`.
+
+## Minimal Counterexample
+
+```
+StrToUint64("-1", 0)                       // 18446744073709551615; expected 0
+StrToUint64("-9223372036854775808", 0)     // 2^63; expected 0
+```
+
+## How PBT Detected This
+
+`pbt-native/str_to_uint64_pbt_test.cpp`
+
+Law: `∀ n < 0. StrToUint64(to_string(n), d) = d`
+
+Witness `"-1"`.
+
+## Suggested Fix
+
+Shipped as `from_chars` (`21584d87f`):
+
+```cpp
+uint64_t result = 0;
+auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), result);
+if (ec != std::errc{} || ptr != value.data() + value.size()) {
+    return defaultErr;
+}
+return result;
+```
+
+`from_chars` on `uint64_t` does not accept `'-'`. Twin `StrToUint` is the same
+pattern. Stronger than a leading-minus guard; no `> UINT64_MAX`.
+
+## References
+
+- Bug: `netmanager_base_common_utils.cpp` — `StrToUint64`
+- Sibling (old): `StrToUint` (`result > UINT32_MAX`)
+- Caller: `route_manager.cpp` (`maskLenStr`)
+- PBT: `pbt-native/str_to_uint64_pbt_test.cpp`
+- Upstream: `21584d87f`
+- Internal issue: `DTS2026071727054`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-008"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-681"," — Incorrect Conversion between Numeric Types"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: StrToUint64 wraps a leading minus to UINT64_MAX"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-17"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026071727054"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/common_utils/src/netmanager_base_common_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}],["$","span","utils/common_utils/include/netmanager_base_common_utils.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/common_utils/include/netmanager_base_common_utils.h"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,99 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Td13,
+## Summary
+
+`GetInterfaceTrafficByType` reads a sysfs statistics counter
+(`rx_bytes`, `tx_bytes`, `rx_packets`, `tx_packets`) into a 100-byte buffer,
+but the pre-fix `read` length was `sizeof(long)` — 8 bytes on LP64. `atol`
+then parsed only that prefix. `"100000000\n"` came back as `10000000`.
+
+Callers `GetAllRxTraffic`, `GetAllTxTraffic`, and `GetInterfaceTraffic` add
+that value and expose it, so data-usage accounting is low by one or more
+orders of magnitude once a counter passes about 95 MiB or 1e8 packets. No
+crash, no error return. The call looks successful.
+
+Two properties failed on the same `read`: `DecimalRoundTrip` and
+`FullFileParseAgreesWithWrittenValue`. One defect, not two.
+
+Confirmed and fixed under `DTS2026083022516`. Landed in
+[openharmony/communication_netmanager_base!4736](https://gitcode.com/openharmony/communication_netmanager_base/merge_requests/4736)
+(`告警处理`, `e1e7b6b42`): `read(fd, buf, sizeof(buf) - 1)`.
+
+## Vulnerable Code
+
+`services/netmanagernative/src/manager/traffic_manager.cpp` (pre-fix, ~86):
+
+```cpp
+char buf[100] = {0};
+int nread = read(fd, buf, sizeof(long));  // 8 on LP64, not sizeof(buf)
+// ...
+return atol(buf);  // "100000000\n" → 10000000
+```
+
+Call chain: `TrafficManager::GetAllRxTraffic` / `GetAllTxTraffic` /
+`GetInterfaceTraffic` → `GetInterfaceTrafficByType(baseTrafficPath, type)`.
+
+The same-job sibling `MockNetsysNativeClient::GetInterfaceTrafficByType`
+already read `sizeof(buf)` then `atol`.
+
+## Trigger Conditions
+
+Any interface whose sysfs counter decimal form is longer than 8 characters.
+`100000000` is about 95 MiB of bytes, or 1e8 packets. Shorter counters
+(including a healthy idle iface) parse correctly and hide the bug.
+
+## Impact
+
+High — silent under-report on the normal traffic-accounting path. Counters at
+or above 1e8 are short by one or more orders of magnitude. Not a crash, UB,
+or security boundary; the wrong value is published as a successful read.
+
+## Minimal Counterexample
+
+```
+write "{dir}/rx_bytes" = "100000000\n"
+GetInterfaceTrafficByType(dir + "/", "rx_bytes")  // 10000000, want 100000000
+```
+
+## How PBT Detected This
+
+`test/pbt/netmanagernative/get_interface_traffic_by_type_pbt_test.cpp` (real
+`traffic_manager.cpp`):
+
+```
+∀ n ∈ [0, LONG_MAX]. ∀ type ∈ {rx_bytes, tx_bytes, rx_packets, tx_packets}.
+  WriteDecimalNL(dir/type, n) ⇒ GetInterfaceTrafficByType(dir+"/", type) = n
+```
+
+`DecimalRoundTrip` shrank to `10000000 == 100000000`.
+`FullFileParseAgreesWithWrittenValue` (digit strings up to 20 characters,
+differential against the mock sibling's full-buffer read) failed on the same
+witness. Seed `15500405425903927844`.
+
+## Suggested Fix
+
+Read the rest of the buffer and leave a trailing NUL, as landed in `e1e7b6b42`:
+
+```diff
+-    int nread = read(fd, buf, sizeof(long));
++    int nread = read(fd, buf, sizeof(buf) - 1);
+```
+
+## References
+
+- Bug: `traffic_manager.cpp` `GetInterfaceTrafficByType`
+- Callers: `GetAllRxTraffic`, `GetAllTxTraffic`, `GetInterfaceTraffic`
+- Sibling: `mock_netsys_native_client.cpp` `GetInterfaceTrafficByType` (`read(fd, buf, sizeof(buf))`)
+- PBT: `test/pbt/netmanagernative/get_interface_traffic_by_type_pbt_test.cpp`
+- Internal issue: `DTS2026083022516` (fixed by `e1e7b6b42` in !4736, 2026-10-08)
+- Report: `pbt-out/bug_reports/fixed/get_interface_traffic_by_type_truncated_read.md`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-014"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-197"," — Numeric Truncation Error"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetInterfaceTrafficByType truncates sysfs counters longer than 8 bytes"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netmanagernative/src/manager/traffic_manager.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026083022516"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netmanagernative/src/manager/traffic_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/src/manager/traffic_manager.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

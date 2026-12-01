@@ -1,0 +1,127 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tfbd,
+## Summary
+
+`RSColor` stores sRGB/P3 channels as `int16_t` and BT2020 as **float16 in the
+same union**. `GetBlue()` (and siblings) decode BT2020 back to a 0–255 count.
+`IsNearEqual`’s same-gamut arm subtracts the raw union fields (`red_`, …).
+On BT2020 those are float16 bit patterns, not channel counts.
+
+Animation settle (`RSRenderAnimatableProperty<Color>::IsNearEqual`) passes an
+`int16_t` threshold in **channel counts**. A 1-count BT2020 delta can exceed
+that threshold in bit space → settle never fires. Confirmed and fixed by
+developers (`DTS2026082261311`).
+
+## Vulnerable Code
+
+`rosen/modules/render_service_base/src/common/rs_color.cpp` —
+`RSColor::IsNearEqual` (~97):
+
+```cpp
+return (std::abs(red_ - other.red_) <= threshold) &&
+       (std::abs(green_ - other.green_) <= threshold) &&
+       (std::abs(blue_ - other.blue_) <= threshold) &&
+       (std::abs(alpha_ - other.alpha_) <= threshold) && ...
+```
+
+On BT2020, `blue_` is the float16 bits of `1/255`, not `1`.
+
+`GetBlue()` already documents the decode:
+
+```cpp
+if (GetColorSpace() == GRAPHIC_COLOR_GAMUT_BT2020) {
+    return round(GetBlueF() * RGB_MAX_VALUE);
+}
+return blue_;
+```
+
+Caller: `RSRenderAnimatableProperty<Color>::IsNearEqual`
+(`rs_render_property.cpp` ~775) casts `zeroThreshold` to `int16_t` channel
+counts. Spring / interpolating-spring uses that settle test.
+
+Root cause: same-gamut arm compares union storage, not caller-visible
+`GetRed()` / `GetGreen()` / `GetBlue()` / `GetAlpha()`. The mismatched-gamut
+arm already uses `GetRedF()` + a float threshold.
+
+## Trigger Conditions
+
+1. Same-gamut BT2020 / HDR color property animation.
+2. Current and target differ by a small channel-count delta (e.g. 1).
+3. `IsNearEqual` compares float16 bits; `|bit_delta| > threshold` even though
+   `|GetBlue() - other.GetBlue()| <= threshold`.
+4. Spring settle never fires → animation stays logically unfinished.
+
+sRGB `(0,0,0)` vs `(0,0,1)` with threshold 1 is still true (integer storage).
+
+## Impact
+
+- HDR / BT2020 color animation may never settle on a last-count difference.
+- Not crash/OOB. Medium: wrong equality on the live animation settle path.
+- sRGB/P3 same-gamut compares are unaffected.
+
+## Minimal Counterexample
+
+```cpp
+RSColor a(0, 0, 0, 0, GRAPHIC_COLOR_GAMUT_BT2020);
+RSColor b(0, 0, 1, 0, GRAPHIC_COLOR_GAMUT_BT2020);
+a.IsNearEqual(b, 1);
+// Expected: true  (|GetBlue| = 1)
+// Actual:   false (float16 bit delta > 1)
+```
+
+## How PBT Detected This
+
+`pbt-native/rs_color_isnearequal_pbt_test`:
+
+Oracle: `IsNearEqual` ≡ `Vector4(GetRGBA).IsNearEqual` (sibling `ROSEN_EQ`).
+
+| Case | Result (pre-fix) |
+|------|--------|
+| `Bt2020AgreesWithGetChannelRosenEq` | **FAIL** |
+| `test_IsNearEqual_regression_bt2020_one_count` | **FAIL** |
+| sRGB same pair / `AgreesWithVector4Channels` | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target rs_color_isnearequal_pbt_test
+./pbt-native/build/rs_color_isnearequal_pbt_test
+```
+
+## Suggested Fix
+
+Same-gamut arm must use decoded channel counts:
+
+```cpp
+return (std::abs(GetRed() - other.GetRed()) <= threshold) &&
+       (std::abs(GetGreen() - other.GetGreen()) <= threshold) &&
+       (std::abs(GetBlue() - other.GetBlue()) <= threshold) &&
+       (std::abs(GetAlpha() - other.GetAlpha()) <= threshold) &&
+       (placeholder_ == other.placeholder_) &&
+       OHOS::ColorManager::FloatNearlyEqual(
+           GetHeadroom(), Float16ToFloat32(other.headroom_));
+```
+
+sRGB unchanged. BT2020 compares 0–255 counts like the animation threshold.
+
+After fix: `Bt2020AgreesWithGetChannelRosenEq` → PASS;
+`test_IsNearEqual_regression_bt2020_one_count` → PASS.
+
+## References
+
+- Bug: `rs_color.cpp` (`RSColor::IsNearEqual`)
+- Callers: `rs_render_property.cpp`
+  (`RSRenderAnimatableProperty<Color>::IsNearEqual`),
+  `rs_render_spring_animation.cpp`
+- Sibling oracle: `Vector4<int16_t>::IsNearEqual` / `ROSEN_EQ` on `GetRGBA`
+- PBT: `pbt-native/rs_color_isnearequal_pbt_test.cpp`
+- Internal issue: `DTS2026082261311`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-GFX-009"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: RSColor::IsNearEqual compares BT2020 float16 bits, not channel counts"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/graphic_graphic_2d","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"graphic_graphic_2d"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-22"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"rosen/modules/render_service_base/src/common/rs_color.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082261311"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","rosen/modules/render_service_base/src/common/rs_color.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/render_service_base/src/common/rs_color.cpp"}],["$","span","rosen/modules/render_service_base/src/modifier/rs_render_property.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/render_service_base/src/modifier/rs_render_property.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

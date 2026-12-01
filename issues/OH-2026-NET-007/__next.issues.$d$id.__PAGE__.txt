@@ -1,0 +1,143 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T119f,
+## Summary
+
+`CheckIpv6InNet` (PAC `isInNetEx`) has **no `prefixLen` bounds check** before
+indexing `in6_addr.s6_addr`. The caller `JsIsInNetEx` feeds it raw
+`atoi(slash + 1)` from untrusted PAC script text.
+
+- **Negative** CIDR (`prefixLen < 0`) → loop skipped, bits ≤ 0 → **silent
+  match-all** → wrong proxy allow/deny decision.
+- **`prefixLen ≥ 129`** → `bytes ≥ 16` → **`s6_addr[16]` OOB** (ASan/debug
+  visible; release = UB result).
+
+The same file already fixed the **IPv4 twin** `CheckIpv4InNet`
+(`DTS2026070856960` / OH-2026-NET-002) with `prefixLen ∈ [0,32]` + `/0`
+special case; **IPv6 was left unguarded**. Confirmed and fixed by developers
+(`DTS2026081135903`).
+
+Not High: needs hostile or buggy PAC text; well-formed `/0`–`/128` works; OOB
+is not a guaranteed release crash without sanitizers.
+
+## Vulnerable Code
+
+`services/netconnmanager/src/pac_functions.cpp` — `CheckIpv6InNet` (~940–960):
+
+```cpp
+// production CheckIpv6InNet — no bounds
+int bytes = prefixLen / 8;
+int bits  = prefixLen % 8;
+for (int i = 0; i < bytes; i++)
+    if (ipAddr.s6_addr[i] != netAddr.s6_addr[i]) return false;
+if (bits > 0)
+    return (ipAddr.s6_addr[bytes] & mask) == ...;  // bytes==16 → OOB
+return true;  // negative: loop skipped, bits<=0 → match-all
+```
+
+Caller: `PacFunctions::JsIsInNetEx` — `atoi` of the CIDR prefix with no clamp.
+Live path: `FindProxyForURL` → PAC `isInNetEx` → `JsIsInNetEx` →
+`CheckIpv6InNet`.
+
+Root cause: no `prefixLen ∈ [0,128]` guard before indexing `s6_addr`. IPv4
+twin already has the guard; IPv6 was not updated in the same fix.
+
+## Trigger Conditions
+
+1. PAC script calls `isInNetEx(host, "net/<prefix>")` with a non-canonical
+   prefix (negative string, or `≥129`).
+2. `JsIsInNetEx` parses prefix via `atoi` and calls `CheckIpv6InNet`.
+3. Negative → match-all `true`; `≥129` → OOB on `s6_addr[bytes]`.
+
+Unaffected: well-formed `/0`–`/128`; IPv4 `isInNet` / `CheckIpv4InNet` (already
+bounded after OH-2026-NET-002).
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| PAC `isInNetEx(ip, "net/-1")` | silent **match-all** → wrong allow on proxy decision |
+| PAC `isInNetEx(ip, "net/129")` | stack OOB on PAC/net process (sanitizer-visible; release = UB) |
+| Valid `/0`–`/128` | works |
+| What masks it | nothing on the PAC path — `atoi` is the only parse |
+
+Honest limits:
+- Medium — needs bad PAC text; not every proxy lookup.
+- Match-all is the stronger product effect (silent wrong proxy decision).
+- OOB is real but not a guaranteed field crash without ASan.
+- Why not High / Med–High: hostile-or-buggy script required; IPv4 already fixed.
+
+## Minimal Counterexample
+
+| prefixLen | Expected | Actual |
+|----------:|----------|--------|
+| `-1` | `false` | **`true` (match-all)** |
+| `129` | `false` | **`s6_addr[16]` OOB** (then UB result) |
+| `0..128` | compare | OK |
+
+```text
+CheckIpv6InNet("2001:db8::1", "fe80::1", -1)  → true   // should false
+CheckIpv6InNet("::", "::", 129)               → OOB    // should false
+PAC: isInNetEx(host, "fe80::/-1")             → atoi=-1
+```
+
+## How PBT Detected This
+
+Source-cited residual against production `pac_functions.cpp` using the fixed
+IPv4 sibling as local oracle. Harness
+`pbt-native/check_ipv6_in_net_pbt_test.cpp` is a placeholder (empty gtest);
+defect is not a linked-SUT PBT FAIL.
+
+Host structural probe:
+
+| Case | Result |
+|------|--------|
+| `prefix=-1` | **`true` (match-all)** |
+| `129` / `255` | **would OOB** |
+| `0..128` | OK |
+
+## Suggested Fix
+
+Mirror IPv4 `CheckIpv4InNet` — one guard after `inet_pton`, before any
+`s6_addr` index:
+
+```cpp
+static bool CheckIpv6InNet(const char *ip, const char *cidr, int prefixLen)
+{
+    const int ipv6Bits = 128;
+    struct in6_addr ipAddr;
+    struct in6_addr netAddr;
+    if (inet_pton(AF_INET6, ip, &ipAddr) != 1 ||
+        inet_pton(AF_INET6, cidr, &netAddr) != 1) {
+        return false;
+    }
+    if (prefixLen < 0 || prefixLen > ipv6Bits) {
+        return false;
+    }
+    // ... existing byte/bit compare ...
+}
+```
+
+| After fix | Result |
+|-----------|--------|
+| `prefixLen < 0` or `> 128` | `false` (no match-all, no OOB) |
+| `0..128` | unchanged byte/bit compare |
+
+## References
+
+- Bug: `pac_functions.cpp` (`CheckIpv6InNet`)
+- Caller: `PacFunctions::JsIsInNetEx` (`atoi` prefix)
+- Sibling (fixed): OH-2026-NET-002 / `CheckIpv4InNet` /
+  DTS2026070856960
+- Cousin IPv6 bounds class (fixed): OH-2026-NET-006 /
+  `Ip6RuleMap::GetNetworkAddress` / DTS2026081136698
+- Internal issue: `DTS2026081135903`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-007"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: CheckIpv6InNet missing prefix bounds — match-all on negative / OOB on /129+"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-11"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netconnmanager/src/pac_functions.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026081135903"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netconnmanager/src/pac_functions.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netconnmanager/src/pac_functions.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

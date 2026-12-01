@@ -1,0 +1,130 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T1293,
+## Summary
+
+`CameraApplistManager::GetLogicCameraScreenStatus` parses
+`const.camera.support_logical_camera_screen_status` (`mode,direction` pairs,
+`;`-separated) into `displayModeToNaturalDirectionMap_`. It gates each field
+with `isIntegerRegex` (optional `-` plus digits, **no magnitude bound**), then
+calls `std::stoi`. Callers have no `try`/`catch`.
+
+A token the gate accepts but that does not fit in `int` (`"2147483648"`,
+`"-2147483649"`) makes `std::stoi` throw `std::out_of_range`. The constructor
+invokes this when `const.system.sensor_correction_enable=1`, so the throw
+aborts construction instead of returning `CAMERA_INVALID_STATE`.
+
+Same `isIntegerRegex` ⇒ `std::stoi` class as `IsUint8Regex`
+(`OH-2026-CAM-012` / `DTS2026082239652`), `IsDoubleRegex`
+(`OH-2026-CAM-006` / `DTS2026071303295`), and `UpdateBasicInfoForStream`
+(`OH-2026-CAM-003` / `DTS2026071411883`). Same-job extra-check sibling
+`SafeStoi` uses `std::from_chars` and never throws. Confirmed and fixed under
+`DTS2026082567022`.
+
+## Vulnerable Code
+
+`camera_applist_manager.cpp` `GetLogicCameraScreenStatus` (~88–92):
+
+```cpp
+CHECK_RETURN_RET_ELOG((subElems.size() != SIZE_TWO) ||
+    !(isIntegerRegex(subElems[0]) && isIntegerRegex(subElems[1])), CAMERA_INVALID_STATE,
+    "GetLogicCameraScreenStatus subElems isIntegerRegex false");
+int32_t logicDisplayMode = std::stoi(subElems[0]);   // throws if not in int32
+int32_t systemNaturalDirection = std::stoi(subElems[1]);
+```
+
+Ctor (`:67`) when `const.system.sensor_correction_enable=1`:
+
+```cpp
+CHECK_EXECUTE(isLogicCamera, GetLogicCameraScreenStatus());
+```
+
+`isIntegerRegex` (`camera_util.cpp` ~559) is shape-only. `SafeStoi` (~550)
+already exists and does not throw.
+
+## Trigger Conditions
+
+1. `const.system.sensor_correction_enable=1`.
+2. A comma-pair in `const.camera.support_logical_camera_screen_status` has a
+   digit field outside int32 (`"2147483648,0"` / `"0,-2147483649"`).
+3. `isIntegerRegex` is true; uncaught `std::stoi` throws in the ctor.
+
+Well-formed int32 pairs and non-digit / wrong-arity tokens take the existing
+`CAMERA_INVALID_STATE` / skip paths.
+
+## Impact
+
+- Uncaught C++ exception → `std::terminate()` → camera-service abort during
+  `CameraApplistManager` construction.
+- Medium: real crash, but needs the logic-camera sysparam **and** a
+  malformed/oversized config string. Not app-crafted input.
+- Consumer `GetAppNaturalDirectionByBundleName` never sees the throw.
+
+## Minimal Counterexample
+
+| config | `isIntegerRegex` | `stoi` | wanted |
+|---|---|---|---|
+| `"1,0"` | true | 1, 0 | `CAMERA_OK` |
+| `"2147483648,0"` | true | **throws `std::out_of_range`** | `CAMERA_INVALID_STATE`, no throw |
+| `"0,-2147483649"` | true | **throws `std::out_of_range`** | `CAMERA_INVALID_STATE`, no throw |
+| `"abc,0"` | false | not called | `CAMERA_INVALID_STATE` |
+
+## How PBT Detected This
+
+`pbt-native/get_logic_camera_screen_status_pbt_test.cpp` — real TUs
+(`camera_applist_manager.cpp`, `camera_util.cpp`). Oracle: negative / error
+contract — a token `isIntegerRegex` accepts but `SafeStoi` rejects must not
+throw; follow `CAMERA_INVALID_STATE`.
+
+| Property / regression | Result |
+|---|---|
+| well-formed pairs / skip / malformed | PASS |
+| `Int32OverflowNoThrow` | **FAIL** (throws) |
+| `Int32Overflow_BugDocs` (`"2147483648,0"`) | **FAIL** (throws) |
+| `Int32Underflow_BugDocs` (`"0,-2147483649"`) | **FAIL** (throws) |
+
+Serial reconfirm: `PBT_TEST_JOBS=1`.
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build --target get_logic_camera_screen_status_pbt_test -j
+RC_PARAMS=max_success=1000 PBT_TEST_JOBS=1 \
+  ./pbt-native/build/get_logic_camera_screen_status_pbt_test \
+  --gtest_filter='GetLogicCameraScreenStatusPbt.Int32Overflow*'
+```
+
+## Suggested Fix
+
+Replace `isIntegerRegex` + `stoi` with sibling `SafeStoi` (`from_chars`, no
+throw). `camera_util.h` is already included.
+
+```cpp
+int logicDisplayMode = 0;
+int systemNaturalDirection = 0;
+CHECK_RETURN_RET_ELOG((subElems.size() != SIZE_TWO) ||
+    !(SafeStoi(subElems[0], logicDisplayMode) && SafeStoi(subElems[1], systemNaturalDirection)),
+    CAMERA_INVALID_STATE,
+    "GetLogicCameraScreenStatus subElems parse failed");
+```
+
+Do not tighten `isIntegerRegex` globally in this ticket — other sites have
+their own reports. Host PBT after this change: **10/10 PASS**.
+
+## References
+
+- Bug: `services/camera_service/src/applist_manager/camera_applist_manager.cpp`
+  (`GetLogicCameraScreenStatus`)
+- Sibling extra-check: `SafeStoi` `camera_util.cpp`
+- Twins: `OH-2026-CAM-012` / `DTS2026082239652`, `OH-2026-CAM-006` /
+  `DTS2026071303295`, `OH-2026-CAM-003` / `DTS2026071411883`
+- PBT: `pbt-native/get_logic_camera_screen_status_pbt_test.cpp`
+- Internal issue: `DTS2026082567022`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-CAM-013"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-248"," — Uncaught Exception"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetLogicCameraScreenStatus throws on digit strings outside int32"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_camera_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_camera_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-25"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/camera_service/src/applist_manager/camera_applist_manager.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082567022"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/camera_service/src/applist_manager/camera_applist_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/camera_service/src/applist_manager/camera_applist_manager.cpp"}],["$","span","services/camera_service/src/camera_util.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/camera_service/src/camera_util.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

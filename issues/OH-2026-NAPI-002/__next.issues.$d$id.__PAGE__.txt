@@ -1,0 +1,101 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tc6a,
+## Summary
+
+`napi_type_tag_object` / `napi_check_object_type_tag` pack and unpack a
+128-bit tag (`uint64_t lower`, `uint64_t upper`). After tagging an object with
+`T`, a check with the same `T` must return true for every legal pair —
+including `T.upper == 0` and `{0,0}`.
+
+When `upper == 0`, Ark BigInt drops the zero high limb. The check path
+stack-allocates `NapiTypeTag tag;` **uninitialized**, copies one limb into
+`lower`, and compares garbage `tag.upper` to `0`. The result is usually
+**false** — a correctly tagged object looks untagged. Confirmed and fixed
+under `DTS2026082239182`.
+
+## Vulnerable Code
+
+`native_engine/native_api.cpp` `napi_check_object_type_tag` (~4173–4179):
+
+```cpp
+size_t size = 2;
+NapiTypeTag tag;   // uninitialized
+BigIntGetWordsArray(vm, bigintObj, &sign, &size,
+                    reinterpret_cast<uint64_t*>(&tag));
+if (sign == 0 && ((size == 1) || (size == 2))) {
+    *result = (tag.lower == typeTag->lower && tag.upper == typeTag->upper);
+}
+```
+
+Store always writes two words (`CreateBigWords` size=2). ECMA-262 / Ark BigInt
+strips a leading zero limb, so `upper == 0` ⇒ `GetWordsArraySize == 1`. Only
+`lower` is written; `tag.upper` is leftover stack. Compare against
+`typeTag->upper == 0` fails unless the garbage happens to be 0.
+
+## Contract
+
+- `NapiTypeTag` / Node-API `napi_type_tag`: both fields are unsigned; every
+  pair `{lower, upper}` is in range, including `{0,0}` and `{L, 0}`.
+- After `napi_type_tag_object(env, obj, &T)`,
+  `napi_check_object_type_tag(env, obj, &T, &ok)` must set `ok == true` for
+  every `T`, including `T.upper == 0`.
+- In-tree sample `TestTypeTagZeroTag` tags and checks `{0,0}` and expects a
+  match (`sample/native_module_type_tag_suite/napi_type_tag_suite.cpp`).
+
+## Minimal Counterexample
+
+```cpp
+napi_type_tag T = {1, 0};  // or {0, 0}
+napi_type_tag_object(env, obj, &T);
+bool ok = false;
+napi_check_object_type_tag(env, obj, &T, &ok);
+// Expected: ok == true
+// Actual:   ok == false   (tag.upper is uninitialized)
+```
+
+`T = {1, 2}` (nonzero upper) matches. The bug is only the zero-high-half subset.
+
+## How PBT Detected This
+
+Harness: `pbt-native/check_object_type_tag_pbt_test.cpp`. Oracle: tag then
+check the same `T`. Storage is poisoned so a missed write of `upper` is
+visible.
+
+| Property / regression | Result |
+|---|---|
+| Round-trip, `upper != 0` | PASS |
+| Round-trip, `upper == 0` (incl. `{0,0}`) | FAIL |
+| `ZeroUpperTagMustMatch` | FAIL |
+
+## Impact
+
+Functional, not a crash. Addons that use `{L, 0}` or `{0,0}` (sample zero tag,
+sequential ids in the low half, etc.) treat a correctly wrapped object as the
+wrong C++ type / untagged. `napi_unwrap` / type checks fail. Does **not**
+affect tags with `upper != 0` (typical random UUIDs).
+
+## Suggested Fix
+
+Value-initialize so a dropped high limb stays 0:
+
+```cpp
+NapiTypeTag tag{};  // was: NapiTypeTag tag;
+```
+
+## References
+
+- Bug: `native_engine/native_api.cpp` (`napi_check_object_type_tag`)
+- Types: `native_engine/native_value.h` (`NapiTypeTag`)
+- Sample zero tag: `sample/native_module_type_tag_suite/napi_type_tag_suite.cpp`
+- PBT: `pbt-native/check_object_type_tag_pbt_test.cpp`
+- Internal issue: `DTS2026082239182`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NAPI-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-457"," — Use of Uninitialized Variable"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: napi_check_object_type_tag false-mismatches tags with upper == 0 (uninitialized high limb)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_napi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_napi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-22"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"native_engine/native_api.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082239182"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","native_engine/native_api.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"native_engine/native_api.cpp"}],["$","span","native_engine/native_value.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"native_engine/native_value.h"}],["$","span","pbt-native/check_object_type_tag_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/check_object_type_tag_pbt_test.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

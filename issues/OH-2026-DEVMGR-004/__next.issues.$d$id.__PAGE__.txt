@@ -1,0 +1,131 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-DEVMGR-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GenerateRandNum invalid uniform_int_distribution(1, 0xFFFFFFFF) → SIGSEGV"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/distributedhardware_device_manager","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"distributedhardware_device_manager"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/implementation/src/device_manager_service_impl.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073020799"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/implementation/src/device_manager_service_impl.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/implementation/src/device_manager_service_impl.cpp"}],["$","span","3rd/services/implementation/src/device_manager_service_impl_3rd.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"3rd/services/implementation/src/device_manager_service_impl_3rd.cpp"}],["$","span","utils/src/dm_random.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/src/dm_random.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T11b1,
+## Summary
+
+`GenerateRandNum` builds `std::uniform_int_distribution<>(1, 0xFFFFFFFF)`.
+Default element type is `int`; `0xFFFFFFFF` as `int` is **`-1`** → range
+`(a=1, b=-1)` with **`a > b`**. C++ requires `a ≤ b`; sampling is UB. On
+libstdc++ (OHOS Linux) the first sample is a **deterministic SIGSEGV**.
+
+Live bind / logical-session create path when `version_ == ""` or remote is
+newer than `DM_VERSION_5_0_OLD_MAX`. Old peers with non-empty version ≤
+old-max skip the call. Confirmed and fixed by developers
+(`DTS2026073020799`).
+
+## Vulnerable Code
+
+`services/implementation/src/device_manager_service_impl.cpp` —
+`GenerateRandNum` (~527); twin in `device_manager_service_impl_3rd.cpp` (~282):
+
+```cpp
+std::uniform_int_distribution<> rand_dis(1, 0xFFFFFFFF);  // defaults to int
+uint32_t randomNumber = static_cast<uint32_t>(rand_dis(gen));
+```
+
+Caller: `BindTargetImpl` (~1907) on new-protocol logical session.
+
+Correct in-tree pattern (`utils/src/dm_random.cpp` — `GenRandInt` /
+`GenRandLongLong` / `GenRandUnLongLong`): explicit element type matching the
+intended range; callers keep `a ≤ b`.
+
+| Rule | In-tree correct (`dm_random`) | This bug |
+|------|-------------------------------|----------|
+| Element type | Explicit `<int>` / `<long long>` / `<unsigned long long>` | Default `<>` → `int` |
+| Bounds fit type | `1..9`, `1..INT16_MAX`, … | `0xFFFFFFFF` as `int` → **`-1`** |
+| `a ≤ b` | yes | **`1 > -1`** → sample SIGSEGV |
+
+Root cause: type/literal mismatch — full u32 intent expressed with default
+`int` distribution.
+
+## Trigger Conditions
+
+1. New-protocol bind: `version_ == ""` **or**
+   `CompareVersion(version_, DM_VERSION_5_0_OLD_MAX)` (remote newer).
+2. `BindTargetImpl` calls `GenerateRandNum`.
+3. First sample of invalid distribution → SIGSEGV on libstdc++.
+
+Unaffected: non-empty `version_ ≤ DM_VERSION_5_0_OLD_MAX` (else branch; call
+not taken).
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| New-protocol bind → `GenerateRandNum` | **device_manager SA SIGSEGV**; bind/logical session fails until process restart |
+| Old-protocol peer (version ≤ old max) | call not taken |
+| `device_manager_service_impl_3rd` | same bad line at its bind sites |
+
+Honest limits:
+- Crash proven on **libstdc++** (typical OHOS Linux). Other libcs: `a > b` is
+  still UB (signal may differ).
+- Field rate = how often **new-protocol** logical-session create runs — not
+  every DM call.
+- High = **reachable deterministic crash** on that path, not universal bind
+  failure.
+- Out of scope: bit packing `(sessionId << 16) | randomNumber` aliasing
+  (separate Medium class).
+
+## Minimal Counterexample
+
+| Construction | Expected | Actual (libstdc++) |
+|--------------|----------|---------------------|
+| `uniform_int_distribution<>(1, 0xFFFFFFFF)` then sample | valid u32 / no crash | **`a=1, b=-1` → SIGSEGV** |
+| `0xFFFFFFFF` as `int` | (polarity) | **`-1`** |
+| `uniform_int_distribution<uint32_t>(1u, 0xFFFFFFFFu)` | samples in `[1, 0xFFFFFFFFu]` | OK |
+
+```cpp
+std::uniform_int_distribution<> rand_dis(1, 0xFFFFFFFF);
+(void)rand_dis(std::mt19937{1});  // SIGSEGV on libstdc++
+```
+
+## How PBT Detected This
+
+`pbt-native/generate_rand_num_pbt_test`:
+
+| Test | Result |
+|------|--------|
+| `Death_ProductionDistributionSampleSegfaults` | **PASS** (dies as expected — documents crash) |
+| `Witness_HexLiteralBecomesNegativeInt` | **PASS** |
+| `Uint32DistributionSamplesInRange` | **PASS** (fix shape) |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target generate_rand_num_pbt_test
+./pbt-native/build/generate_rand_num_pbt_test --gtest_filter='*Death*:*Witness_Hex*:*Uint32*'
+```
+
+## Suggested Fix
+
+Match correct in-tree pattern (`GenRandUnLongLong` shape, narrowed to u32) on
+**both** `GenerateRandNum` copies:
+
+```cpp
+std::uniform_int_distribution<uint32_t> rand_dis(1u, 0xFFFFFFFFu);
+uint32_t randomNumber = rand_dis(gen);
+```
+
+Do **not** keep default `<>` with a 32-bit hex upper bound. After fix: convert
+death test to in-range assert; `Uint32*` stays PASS.
+
+## References
+
+- Bug: `device_manager_service_impl.cpp` (`GenerateRandNum`); twin
+  `device_manager_service_impl_3rd.cpp`
+- Caller: `BindTargetImpl` (new-protocol branch)
+- Correct sibling: `utils/src/dm_random.cpp` (`GenRandInt` /
+  `GenRandUnLongLong`)
+- Related class (separate): signed misuse of full-width hex bound /
+  `NumToStr` INT_MIN (`DTS2026062916398`)
+- PBT: `pbt-native/generate_rand_num_pbt_test.cpp`
+- Internal issue: `DTS2026073020799`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

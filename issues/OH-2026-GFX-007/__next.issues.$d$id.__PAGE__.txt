@@ -1,0 +1,96 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Ta34,
+## Summary
+
+`Matrix3<T>::IsNearEqual` uses `std::equal(data_, data_ + 8, …)` — half-open
+**[0, 8)** — and skips **`data_[8]`** (`PERSP_2`). Matrices that differ only at
+the last slot compare near-equal → animation may settle early via
+`RSRenderAnimatableProperty<Matrix3f>::IsNearEqual`. Sibling **`operator==`**
+checks all 9. Not a crash. Many 2D affine mats keep `data_[8]==1`. Confirmed
+and fixed by developers (`DTS2026080528903`).
+
+## Vulnerable Code
+
+`rosen/modules/render_service_base/include/common/rs_matrix3.h` —
+`Matrix3<T>::IsNearEqual` (~404):
+
+```cpp
+auto result = std::equal(data_, data_ + 8, otherData, /* ROSEN_EQ */);
+// should be data_ + MATRIX3_SIZE (9)
+```
+
+| End | Indices |
+|-----|---------|
+| `data_ + 8` (prod) | 0..7 |
+| `data_ + 9` (fix) | 0..8 |
+
+Caller: `RSRenderAnimatableProperty<Matrix3f>::IsNearEqual`
+(`rs_render_property.cpp` ~749).
+
+Root cause: exclusive end used last index 8 instead of one-past-end 9.
+`MATRIX3_SIZE == 9`.
+
+## Trigger Conditions
+
+1. Two `Matrix3` values differ only at `data_[8]` (`PERSP_2`), within the
+   near-equal tolerance on slots 0..7.
+2. `IsNearEqual` returns true (skips last element).
+3. Animation property path treats them as settled → may stop early.
+
+## Impact
+
+- Animation / render-property near-equal may settle while perspective (or last
+  homogeneous) component still differs.
+- Many 2D affine matrices keep `data_[8]==1` on both sides → field miss rate
+  lower for pure affine pans/scales.
+- Not crash/OOB. Medium: wrong equality on live animation settle path.
+
+## Minimal Counterexample
+
+```
+// matrices equal on data_[0..7], differ on data_[8]
+IsNearEqual → true   // production (bug)
+Expected    → false  // all 9 elements must participate
+```
+
+## How PBT Detected This
+
+`pbt-native/rs_matrix3_isnearequal_pbt_test`:
+
+| Test | Result |
+|------|--------|
+| `Matrix3NearPbt.LastElementMatters` | **FAIL** (pre-fix) |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target rs_matrix3_isnearequal_pbt_test
+./pbt-native/build/rs_matrix3_isnearequal_pbt_test
+```
+
+## Suggested Fix
+
+```cpp
+std::equal(data_, data_ + MATRIX3_SIZE, otherData, /* ROSEN_EQ */);
+```
+
+After fix: `LastElementMatters` → PASS; near-equality includes every element
+(same as `operator==`).
+
+## References
+
+- Bug: `rs_matrix3.h` (`Matrix3<T>::IsNearEqual`)
+- Caller: `rs_render_property.cpp`
+  (`RSRenderAnimatableProperty<Matrix3f>::IsNearEqual`)
+- Sibling oracle: `operator==` checks all 9
+- PBT: `pbt-native/rs_matrix3_isnearequal_pbt_test.cpp`
+- Internal issue: `DTS2026080528903`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-GFX-007"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-193"," — Off-by-one Error"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Matrix3::IsNearEqual compares only 8 of 9 elements (data_ + 8)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/graphic_graphic_2d","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"graphic_graphic_2d"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-05"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"rosen/modules/render_service_base/include/common/rs_matrix3.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026080528903"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","rosen/modules/render_service_base/include/common/rs_matrix3.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/render_service_base/include/common/rs_matrix3.h"}],["$","span","rosen/modules/render_service_base/src/animation/rs_render_property.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/render_service_base/src/animation/rs_render_property.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,125 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T1024,
+## Summary
+
+`HCaptureSession::QueryZoomPerformance` walks
+`OHOS_STATUS_CAMERA_ZOOM_PERFORMANCE` as variable-length TLV
+`(sceneMode, zoomPointsNum, point×3…)*`. It reads `ui32[i+1]` as `num` then
+`ui32[i+2 … i+1+3*num]` with **no** remaining-length check → heap **OOB** /
+over-advance on a short or lying-`num` blob. Downstream
+`GetCrossZoomAndTime` also OOB-reads if the filled vector length is not a
+multiple of 3.
+
+Not High: well-formed TLV OK. Orthogonal to fixed step-3 zoom triples and
+moon FOV look-ahead. Confirmed and fixed by developers (`DTS2026080813827`).
+
+## Vulnerable Code
+
+`services/camera_service/src/hcapture_session.cpp` —
+`QueryZoomPerformance` (~2008–2022) and `GetCrossZoomAndTime` (~2062–2068):
+
+```cpp
+for (int i = 0; i < static_cast<int>(zoomItem.count);) {
+    int sceneMode = static_cast<int>(zoomItem.data.ui32[i]);
+    int zoomPointsNum = static_cast<int>(zoomItem.data.ui32[i + 1]); // need i+1 < count
+    if (operationMode == sceneMode) {
+        for (int j = 0; j < dataLenPerPoint * zoomPointsNum; j++) {
+            crossZoomAndTime.push_back(
+                zoomItem.data.ui32[i + headLenPerMode + j]); // need i+2+j < count
+        }
+        break;
+    } else {
+        i = i + 1 + zoomPointsNum * dataLenPerPoint + 1; // unchecked num
+    }
+}
+
+// GetCrossZoomAndTime — stride 3, no tail guard
+for (int i = 0; i < (int)crossZoomAndTime.size(); i = i + 3) {
+    crossTime.push_back({crossZoomAndTime[i + 1], crossZoomAndTime[i + 2]});
+}
+```
+
+Three walk defects: header look-ahead, payload trust of `num`, skip
+arithmetic (and `uint32→int` `num` can be negative / huge). Downstream
+repeats the pattern on the output vector.
+
+## Trigger Conditions
+
+1. HAL / status `OHOS_STATUS_CAMERA_ZOOM_PERFORMANCE` is short vs claimed
+   `3*num`, or `num` has the high bit set.
+2. Smooth-zoom path calls `QueryFpsAndZoomRatio` → `QueryZoomPerformance`.
+3. Header `ui32[i+1]`, payload, or skip advance reads / jumps past `count`;
+   or filled vector `% 3 != 0` into `GetCrossZoomAndTime`.
+
+## Impact
+
+- Heap OOB while building cross-zoom performance points for live-session
+  smooth zoom.
+- Medium: well-formed tables unaffected; field hit needs bad HAL/status
+  metadata. Not app-crafted input.
+- One validation helper hardens both functions.
+
+## Minimal Counterexample
+
+| blob / state | Production |
+|--------------|------------|
+| well-formed matching mode | OK |
+| `count == 1` (`{mode}`) | **OOB** on `ui32[i+1]` |
+| `count == 2`, `num = 1` | **OOB** on first payload word |
+| lying `3*num` vs remaining | **OOB** in inner `j` loop |
+| `num` high bit set → negative `int` | backward `i` / **OOB** |
+| filled size `% 3 != 0` | **OOB** in `GetCrossZoomAndTime` |
+
+## How PBT Detected This
+
+`pbt-native/zoom_performance_parse_{compat.h,real.cpp}` — CMake target
+`zoom_performance_parse_pbt_test`:
+
+| Harness intent | Result |
+|----------------|--------|
+| well-formed matching group | PASS |
+| short header / short payload / lying `num` | **FAIL** |
+| `GetCrossZoomAndTime` non-multiple-of-3 | **FAIL** |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target zoom_performance_parse_pbt_test
+./pbt-native/build/zoom_performance_parse_pbt_test
+```
+
+## Suggested Fix
+
+Bound every stage and keep `num` unsigned vs remaining length:
+
+```cpp
+if (i + 1 >= static_cast<int>(zoomItem.count)) break;
+uint32_t zoomPointsNumU = zoomItem.data.ui32[i + 1];
+if (zoomPointsNumU > static_cast<uint32_t>((zoomItem.count - i - 2) / 3)) {
+    break;  // truncated / lying num
+}
+int groupSpan = 2 + 3 * static_cast<int>(zoomPointsNumU);
+// match → copy groupSpan-2 payload words; else i += groupSpan
+```
+
+`GetCrossZoomAndTime`: `for (i = 0; i + 2 < size; i += 3)`.
+
+After fix: short/lying-`num` props PASS; well-formed stay PASS.
+
+## References
+
+- Bug: `hcapture_session.cpp` (`QueryZoomPerformance`,
+  `GetCrossZoomAndTime`)
+- Related class (length-prefix, different tag): concurrent-limited
+  `OH-2026-CAM-011` / `DTS2026080813868`
+- PBT: `pbt-native/zoom_performance_parse_{pbt_test.cpp,real.cpp}`
+- Internal issue: `DTS2026080813827`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-CAM-010"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: QueryZoomPerformance TLV walk OOB (mode / num / points)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_camera_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_camera_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-08"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/camera_service/src/hcapture_session.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026080813827"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/camera_service/src/hcapture_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/camera_service/src/hcapture_session.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

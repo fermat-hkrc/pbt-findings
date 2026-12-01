@@ -1,0 +1,230 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[39756,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+4:I[37457,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+b:I[68027,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default",1]
+:HL["/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","style"]
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"P":null,"c":["","issues","OH-2026-NET-002"],"q":"","i":false,"f":[[["",{"children":["issues",{"children":[["id","OH-2026-NET-002","d",null],{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",16],[["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":["$","body",null,{"className":"antialiased","style":{"background":"#0a0a0a","color":"#ededed"},"children":[["$","nav",null,{"className":"border-b border-[#262626] bg-[#0a0a0a]/80 backdrop-blur-sm sticky top-0 z-50","children":["$","div",null,{"className":"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8","children":["$","div",null,{"className":"flex items-center justify-between h-14","children":[["$","div",null,{"className":"flex items-center gap-8","children":[["$","$L2",null,{"href":"/","className":"text-lg font-bold tracking-tight text-white flex items-center gap-2","children":[["$","span",null,{"className":"text-blue-500","children":"◆"}],"PBT Findings"]}],["$","div",null,{"className":"hidden sm:flex items-center gap-1","children":[["$","$L2",null,{"href":"/","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Dashboard"}],["$","$L2",null,{"href":"/confirmed","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Confirmed"}],["$","$L2",null,{"href":"/dts","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"DTS"}]]}]]}],["$","a",null,{"href":"https://github.com/fermat-hkrc/pbt-findings","target":"_blank","rel":"noopener noreferrer","className":"text-sm text-[#a3a3a3] hover:text-white transition-colors flex items-center gap-1.5","children":[["$","svg",null,{"className":"w-4 h-4","fill":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"d":"M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"}]}],"GitHub"]}]]}]}]}],["$","main",null,{"className":"flex-1","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":"$L5"}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]]}],{"children":["$L6",{"children":["$L7",{"children":["$L8",{},null,false,null]},null,false,"$@9"]},null,false,"$@9"]},null,false,null],"$La",false]],"m":"$undefined","G":["$b",["$Lc"]],"S":true,"h":null,"s":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"DkGiYDhQN2Q93LkAzZDrx"}
+e:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"ViewportBoundary"]
+14:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"MetadataBoundary"]
+5:["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]
+6:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+7:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+8:["$","$1","c",{"children":["$Ld",[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true,"nonce":"$undefined"}]],["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}]
+11:[]
+9:"$W11"
+a:["$","$1","h",{"children":[null,["$","$L12",null,{"children":"$L13"}],["$","div",null,{"hidden":true,"children":["$","$L14",null,{"children":["$","$f",null,{"name":"Next.Metadata","children":"$L15"}]}]}],null]}]
+c:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+16:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+17:T1ef0,
+## Summary
+
+`CheckIpv4InNet` computes the CIDR subnet mask with:
+
+```cpp
+uint32_t mask = (prefixLen == 32) ? 0xffffffff : ~((1 << (32 - prefixLen)) - 1);
+```
+
+When `prefixLen = 0`, this evaluates `1 << 32` — **undefined behavior** in C/C++
+(shifting a 32-bit `int` by its own width; C++ [expr.shift]). On x86 the hardware
+silently wraps the shift amount mod 32, so `1 << 32` becomes `1 << 0 = 1`, yielding
+mask `0xFFFFFFFF` (exact-match) instead of `0x00000000` (match-all). A `/0` prefix
+— which by the CIDR spec must match every address — instead matches only the exact
+CIDR base address.
+
+The developer special-cased `prefixLen == 32` but left the symmetric `prefixLen == 0`
+boundary unguarded, where the formula is genuinely broken. There is no range check
+on `prefixLen` anywhere between the PAC script and `CheckIpv4InNet`, so any PAC
+`isInNetEx(host, "0.0.0.0/0")` catch-all rule silently never matches — **total
+undetected proxy bypass** with no error signal.
+
+## Contract
+
+`services/netconnmanager/src/pac_functions.cpp:918`:
+
+```cpp
+static bool CheckIpv4InNet(const char *ip, const char *cidr, int prefixLen)
+```
+
+CIDR spec contract: a prefix length of 0 produces an all-zeros mask
+(`0x00000000`), which matches every IPv4 address. Therefore:
+
+> For any valid IPv4 address `ip` and any valid CIDR base `cidr`,
+> `CheckIpv4InNet(ip, cidr, 0)` must return `true`.
+
+## Vulnerable Code
+
+`services/netconnmanager/src/pac_functions.cpp:925`:
+
+```cpp
+static bool CheckIpv4InNet(const char *ip, const char *cidr, int prefixLen)
+{
+    struct in_addr ip4;
+    struct in_addr net4;
+    if (inet_pton(AF_INET, ip, &ip4) != 1 || inet_pton(AF_INET, cidr, &net4) != 1) {
+        return false;
+    }
+    uint32_t mask = (prefixLen == 32) ? 0xffffffff : ~((1 << (32 - prefixLen)) - 1);
+    //                                                      ^^^^^^^^^
+    //                                                      UB when prefixLen == 0:
+    //                                                      1 << 32 is undefined behavior
+    return (ip4.s_addr & htonl(mask)) == (net4.s_addr & htonl(mask));
+}
+```
+
+For `prefixLen = 0`, on x86:
+
+```
+1 << (32 - 0)  =  1 << 32         ← UB; x86 hardware gives 1 << 0 = 1
+~((1) - 1)     =  ~(0)            = 0xFFFFFFFF   ← exact-match mask
+```
+
+Should be `mask = 0x00000000` (match-all for `/0`). The `/32` special case was
+added preemptively (the formula would work there by accident); the `/0` case —
+where the formula is actually broken — was not handled.
+
+## When the Bug Triggers
+
+`prefixLen = 0` flows from a PAC script through to `CheckIpv4InNet` with **no guard
+anywhere in the chain**:
+
+```
+PAC script:  isInNetEx(host, "0.0.0.0/0")
+  → JsIsInNetEx  (pac_functions.cpp:950)
+      slash = strchr(cidr, '/')          // finds '/'
+      *slash = '\0'                      // splits into "0.0.0.0" + "0"
+      prefixLen = atoi("0") = 0          // no range check, no clamp
+  → CheckIpv4InNet(ip, "0.0.0.0", 0)    // ← UB path
+      mask = 0xFFFFFFFF                  // wrong: should be 0x00000000
+      returns false for every ip ≠ 0.0.0.0
+```
+
+Production entry chain:
+
+```
+NetConnService::SetGlobalHttpProxy (net_conn_service.cpp:2895)
+  → InitPACScriptWithURL / InitPACScript
+  → NetPACManager::FindProxyForURL
+  → JerryScript evaluates PAC script
+  → isInNetEx(host, "0.0.0.0/0") → JsIsInNetEx → CheckIpv4InNet(..., 0)
+  → returns false  ← proxy rule never fires
+```
+
+`NetConnService` starts a local `ProxyServer` and sets it as the system-wide HTTP
+proxy. Every outgoing connection on the device goes through `FindProxyForURL`.
+
+## Minimal Counterexample
+
+```cpp
+// Any two distinct addresses with prefixLen=0 must both match — they don't.
+CheckIpv4InNet("0.0.0.0", "1.0.0.0", 0)  // Expected: true   Actual: false
+CheckIpv4InNet("1.2.3.4", "8.8.8.8", 0)  // Expected: true   Actual: false
+
+// The only /0 case that accidentally passes — ip == cidr (exact match):
+CheckIpv4InNet("1.0.0.0", "1.0.0.0", 0)  // Returns: true  (coincidence, not correctness)
+```
+
+## Consequence
+
+An enterprise or VPN deploys a PAC file with the standard catch-all proxy rule —
+"route all traffic through the corporate proxy":
+
+```js
+function FindProxyForURL(url, host) {
+    if (isInNetEx(host, "10.0.0.0/8"))  return "PROXY internal:8080";
+    if (isInNetEx(host, "0.0.0.0/0"))   return "PROXY corp-proxy:8080";
+    return "DIRECT";
+}
+```
+
+With the bug:
+
+- `isInNetEx(host, "10.0.0.0/8")` — **works** (prefixLen=8, no UB)
+- `isInNetEx(host, "0.0.0.0/0")` — **always `false`** (prefixLen=0, UB)
+- Every host not on `10.0.0.0/8` hits `return "DIRECT"` — **total proxy bypass**
+
+Hard to detect: no error is raised; the proxy "partially works" (specific prefixes
+`/8`, `/16`, `/24` behave correctly, only the `/0` catch-all silently fails); traffic
+goes direct with no log warning, no connection error, no user-visible signal. An
+admin debugging this would need to specifically test the `/0` case to find it.
+
+## How PBT Detected This
+
+Test: `pbt-native/check_ipv4_in_net_pbt_test.cpp`
+
+| Property | Result |
+|---|---|
+| `CheckIpv4InNetPbt.PrefixZeroMatchesAll` | ❌ FAIL |
+| `CheckIpv4InNetPbt_BugDocs.PrefixZeroCollapsesToExactMatch_KnownBug` | ❌ FAIL |
+
+Shrunk witness:
+
+```
+CheckIpv4InNet("0.0.0.0", "1.0.0.0", 0)
+  expected: true   (CIDR /0 matches all addresses)
+  actual:   false
+```
+
+RapidCheck shrank to `(0.0.0.0, 1.0.0.0)` — any pair of distinct addresses
+triggers the failure. Boundary-biased generation produces `prefixLen = 0` in the
+first few iterations, hitting the UB path before any mid-range value is explored.
+
+Existing tests did not catch this: `CheckIpv4InNet` is `static` (file-local
+linkage) with **zero direct unit tests**; it can only be exercised through the
+full PAC engine stack. The suite tests the older `isInNet` with mid-range masks
+only (`/24`, `/16`, `/8`) and references `isInNetEx` only inside embedded PAC
+script strings — **never** with `prefixLen = 0` or `prefixLen = 32`, the two
+boundaries where the mask formula is unsafe.
+
+## Impact
+
+Silent **total bypass** of a security control (PAC-based proxy enforcement) with no
+error signal. The bug is narrow (only `prefixLen == 0`) but the `/0` catch-all is a
+standard enterprise/VPN PAC idiom, and when it triggers the consequence is total —
+the catch-all by definition covers every host the earlier rules missed. The proxy
+"partially works" (specific-prefix rules fire correctly), which masks the failure.
+
+## Suggested Fix
+
+Guard both boundary values explicitly, and change `1` to `1u` to eliminate the
+signed-shift UB for all other prefix lengths:
+
+```cpp
+static bool CheckIpv4InNet(const char *ip, const char *cidr, int prefixLen)
+{
+    struct in_addr ip4;
+    struct in_addr net4;
+    if (inet_pton(AF_INET, ip, &ip4) != 1 || inet_pton(AF_INET, cidr, &net4) != 1) {
+        return false;
+    }
+    uint32_t mask;
+    if (prefixLen == 0) {
+        mask = 0x00000000;           // /0  → match all addresses
+    } else if (prefixLen == 32) {
+        mask = 0xffffffff;           // /32 → exact match
+    } else {
+        mask = ~((1u << (32 - prefixLen)) - 1);  // 1u: unsigned, no UB
+    }
+    return (ip4.s_addr & htonl(mask)) == (net4.s_addr & htonl(mask));
+}
+```
+
+A range-clamp on `prefixLen` at the `JsIsInNetEx` call site (`atoi` result) is a
+complementary defense, but the mask formula itself must not rely on UB — the
+boundary guards are the root-cause fix.
+
+## References
+
+- Bug line: `services/netconnmanager/src/pac_functions.cpp:925` (`CheckIpv4InNet`)
+- Caller: `services/netconnmanager/src/pac_functions.cpp:950` (`JsIsInNetEx`)
+- Registered as PAC builtin: `services/netconnmanager/src/pac_functions.cpp:1010`
+- Production entry point: `services/netconnmanager/src/net_conn_service.cpp:2895` (`SetGlobalHttpProxy` → `FindProxyForURL`)
+- PBT test: `pbt-native/check_ipv4_in_net_pbt_test.cpp`
+- Internal issue: `DTS2026070856960`
+d:["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-758"," — Reliance on Undefined, Unspecified, or Implementation-Defined Behavior"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: CheckIpv4InNet /0 CIDR mask via undefined behavior (1<<32), silently bypassing PAC catch-all proxy rules"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","0.0","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-08"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netconnmanager/src/pac_functions.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026070856960"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netconnmanager/src/pac_functions.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netconnmanager/src/pac_functions.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L16",null,{"content":"$17"}]}],"$undefined"]}]
+13:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+10:null
+15:[["$","title","0",{"children":"PBT Findings — Property-Based Testing Bug Tracker"}],["$","meta","1",{"name":"description","content":"Security vulnerabilities and bugs discovered through Property-Based Testing."}]]

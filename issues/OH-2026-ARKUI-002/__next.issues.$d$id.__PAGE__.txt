@@ -1,0 +1,185 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-ARKUI-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GridLayoutInfo::FindInMatrix returns wrong iterator for index=0 when item 0 is absent"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_ace_engine","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_ace_engine"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-15"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026061512035"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp"}],["$","span","frameworks/core/components_ng/pattern/grid/grid_layout_info.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.h"}],["$","span","test/unittest/core/pattern/grid/layout_info_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"test/unittest/core/pattern/grid/layout_info_test.cpp"}],"$L3"]}]]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","span","test/unittest/core/pattern/grid/find_in_matrix_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"test/unittest/core/pattern/grid/find_in_matrix_pbt_test.cpp"}]
+9:T14a1,
+## Summary
+
+`GridLayoutInfo::FindInMatrix(0)` unconditionally returns `gridMatrix_.begin()` instead of searching for item `0`. When the matrix is non-empty but starts at a row index greater than `0`, `begin()` points to a row that does not contain item `0`. This violates the documented contract that `FindInMatrix(index)` must return `map::end()` when the item is absent.
+
+Fix landed in PR: `https://gitcode.com/openharmony/arkui_ace_engine/pull/86261`.
+
+## Contract
+
+From `frameworks/core/components_ng/pattern/grid/grid_layout_info.h`:
+
+```cpp
+/**
+ * @brief Perform a binary search to find item with [index] in the gridMatrix_.
+ *
+ * @param index target item index
+ * @return iterator to that item, or map::end if not found.
+ */
+std::map<int32_t, std::map<int32_t, int32_t>>::const_iterator FindInMatrix(int32_t index) const;
+```
+
+Required behavior:
+- return iterator to row containing `index` when present
+- return `gridMatrix_.end()` when absent
+
+## Vulnerable Code
+
+```cpp
+MatIter GridLayoutInfo::FindInMatrix(int32_t index) const
+{
+    if (crossCount_ == 0) {
+        return gridMatrix_.end();
+    }
+    if (index == 0) {
+        return gridMatrix_.begin();   // BUG: skips search, assumes begin() contains item 0
+    }
+    // binary search follows...
+}
+```
+
+## Root Cause
+
+The `index == 0` fast path assumes item `0` is always located in the first row of `gridMatrix_`. That assumption is false when:
+- `gridMatrix_` is non-empty
+- visible/cached rows start at row index `> 0`
+- item `0` is not in the current matrix window
+
+In that case, `begin()` is a valid iterator to the wrong row, so callers receive a non-`end()` result that does not contain the requested item.
+
+## Minimal Counterexample
+
+```cpp
+GridLayoutInfo info;
+info.crossCount_ = 1;
+info.gridMatrix_[5][0] = 10;  // only row 5, only item 10 — item 0 absent
+
+auto it = info.FindInMatrix(0);
+
+// Expected: gridMatrix_.end()
+// Actual:   gridMatrix_.begin() -> row 5
+```
+
+## Existing Oracle in Unit Tests
+
+`test/unittest/core/pattern/grid/layout_info_test.cpp` already contains an oracle that the returned row must actually contain the requested item:
+
+```cpp
+void CheckEachIndex(const GridLayoutInfo& info, int32_t maxIdx)
+{
+    for (int i = 0; i <= maxIdx; ++i) {
+        auto it = info.FindInMatrix(i);
+        EXPECT_NE(it, info.gridMatrix_.end());
+        bool foundFlag = false;
+        for (auto [_, item] : it->second) {
+            if (item == i) { foundFlag = true; break; }
+        }
+        EXPECT_TRUE(foundFlag);
+    }
+}
+```
+
+The bug violates this oracle whenever `FindInMatrix(0)` returns `begin()` for a row that does not contain item `0`.
+
+## Why Existing Tests Missed It
+
+Existing example-based tests only exercised:
+- matrices that actually contain item `0` in the first row
+- the empty-matrix absent case
+
+The empty-matrix test accidentally masks the bug because `begin() == end()` when the map is empty.
+
+Untested case:
+- `index == 0`
+- `gridMatrix_` is non-empty
+- first row index `> 0`
+- item `0` absent
+
+This is the real failing configuration.
+
+## How PBT Detected It
+
+Property-based test in `test/unittest/core/pattern/grid/find_in_matrix_pbt_test.cpp` encoded the contract directly:
+
+```cpp
+bool present = ExistsInMatrix(info.gridMatrix_, x);
+auto it = info.FindInMatrix(x);
+EXPECT_EQ(it != info.gridMatrix_.end(), present);
+```
+
+Boundary-biased generation allowed row numbering to start above zero:
+
+```cpp
+int startRow = PBT_CHOOSE(0, 10);
+int nextItem = PBT_CHOOSE(0, 5);
+```
+
+Once `startRow > 0` and `FindInMatrix(0)` is exercised, the bug appears immediately.
+
+Example counterexample from the report:
+
+```cpp
+gridMatrix_ = {{5, {{0, 10}}}}, crossCount_ = 1
+FindInMatrix(0) should return end()
+Bug: returns begin() = row 5, which contains item 10 instead of 0
+```
+
+## Impact
+
+- Wrong iterator returned for absent item `0`
+- Callers may skip rebuild/fill logic because result is non-`end()`
+- Incorrect row/position calculations for scroll-to-index and update paths
+- Silent wrong behavior, not a crash
+
+Concrete affected paths called out in the report:
+- `FindJumpLineIdx(jumpIdx)` when `jumpIdx == 0`
+- `GetChildrenUpdated()` paths when `updateIdx == 0`
+- `GetItemPos(0)` returning wrong coordinates instead of `{-1, -1}`
+
+## Suggested Fix
+
+Remove the unsafe shortcut and let the normal search handle `index == 0`:
+
+```cpp
+MatIter GridLayoutInfo::FindInMatrix(int32_t index) const
+{
+    if (crossCount_ == 0) {
+        return gridMatrix_.end();
+    }
+    // removed: if (index == 0) return gridMatrix_.begin();
+
+    size_t count = gridMatrix_.size();
+    // ... rest unchanged
+}
+```
+
+If a fast path is required, it must first verify that `begin()` actually contains item `0`.
+
+## Verification
+
+Confirmed by:
+- explicit contract in header
+- existing row-contains-item oracle in unit tests
+- PBT counterexample for non-empty matrix with missing item `0`
+- upstream fix in PR `86261`
+
+## References
+
+- Contract: `frameworks/core/components_ng/pattern/grid/grid_layout_info.h:206`
+- Bug: `frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp:825`
+- Existing oracle: `test/unittest/core/pattern/grid/layout_info_test.cpp:409`
+- PBT test: `test/unittest/core/pattern/grid/find_in_matrix_pbt_test.cpp`
+- Fix PR: `https://gitcode.com/openharmony/arkui_ace_engine/pull/86261`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

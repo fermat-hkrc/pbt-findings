@@ -1,0 +1,123 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tf87,
+## Summary
+
+Both writers of `MEDIA_VIRTUAL_PATH` decide whether to insert `/` by reading
+the last character of `relativePath` with **no empty check**.
+`GetVirtualPath` uses `relativePath[relativePath.size() - 1]`;
+`UpdateVirtualPath` uses `relativePath.back()`. Empty `relativePath` is a
+production default (`FILE_RELATIVE_PATH_DEFAULT`,
+`DEFAULT_ALBUM_RELATIVE_PATH` are `""`). `size_t` `0 - 1` wraps to
+`SIZE_MAX` → ASan heap-buffer-overflow; `.back()` on empty `string` is UB.
+
+Intended join for empty is `"/"` + `displayName`. UB happens first.
+Same-repo siblings (`FormatRelativePath`, `GetRootDirFromRelativePath`)
+already guard empty before `.back()`. Confirmed and fixed by developers
+(`DTS2608260052510`). Not necessarily present on this fork.
+
+## Vulnerable Code
+
+`frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_asset_operations.cpp`:
+
+```cpp
+// GetVirtualPath ~918
+if (relativePath[relativePath.size() - 1] != SLASH_CHAR) {
+    return relativePath + SLASH_CHAR + displayName;
+}
+
+// UpdateVirtualPath ~1622
+if (relativePath.back() != '/') {
+    relativePath += '/';
+}
+```
+
+`FillAssetInfo` stores `GetVirtualPath(fileAsset.GetRelativePath(),
+fileAsset.GetDisplayName())` as `MEDIA_VIRTUAL_PATH`. Photo/audio update
+paths call `UpdateVirtualPath`.
+
+## Trigger Conditions
+
+1. `GetRelativePath()` / album default is `""` (shipped cloud fixtures use
+   `"relative_path":""`).
+2. `FillAssetInfo` or photo/audio `UpdateVirtualPath` runs.
+3. Last-char access on empty: `operator[]` at `SIZE_MAX`, or `.back()` UB.
+
+Heap-allocated empty (`reserve(64)` then empty) is the ASan-visible form;
+SSO empty is still UB.
+
+## Impact
+
+| Witness | Access | Empty `relativePath` |
+|---------|--------|----------------------|
+| `GetVirtualPath` | `relativePath[size() - 1]` | wrap → ASan OOB |
+| `UpdateVirtualPath` | `relativePath.back()` | UB on empty `string` |
+
+High: ASan heap-buffer-overflow / UB on a production default, not a crafted
+edge. Canonical non-empty paths with/without trailing `/` are unaffected.
+
+## Minimal Counterexample
+
+```cpp
+GetVirtualPath("", "photo.jpg");
+// ASan: heap-buffer-overflow at medialibrary_asset_operations.cpp:918
+// expected: "/photo.jpg"
+
+std::string relativePath;
+relativePath.back();  // same UB as UpdateVirtualPath
+```
+
+## How PBT Detected This
+
+`pbt-native/medialibrary_asset_operations_get_virtual_path_pbt_test.cpp`
+(production `GetVirtualPath` via `#line` extract). Oracle: empty relative
+path joins as `"/"` + `displayName` and must not OOB.
+
+| Case | Result |
+|------|--------|
+| `relativePath == ""`, `displayName == "photo.jpg"` | **FAIL** (ASan OOB) |
+| heap-empty (`reserve(64)`) | **FAIL** (`heap-buffer-overflow`) |
+| non-empty with / without trailing `/` | PASS |
+
+Host UT `GetVirtualPathUt.HeapEmptyRelDoesNotOob` under ASan ABORTS (1 byte
+left of the 65-byte region).
+
+## Suggested Fix
+
+Guard empty before the last-char read. Same predicate at both sites;
+matches `FormatRelativePath` / `GetRootDirFromRelativePath`.
+
+```diff
+-    if (relativePath[relativePath.size() - 1] != SLASH_CHAR) {
++    if (relativePath.empty() || relativePath.back() != SLASH_CHAR) {
+         return relativePath + SLASH_CHAR + displayName;
+     }
+
+-    if (relativePath.back() != '/') {
++    if (relativePath.empty() || relativePath.back() != '/') {
+         relativePath += '/';
+     }
+```
+
+`GetVirtualPath("", "photo.jpg")` → `"/photo.jpg"`. Non-empty paths
+unchanged.
+
+## References
+
+- Bug: `medialibrary_asset_operations.cpp` (`GetVirtualPath`, `UpdateVirtualPath`)
+- Callers: `FillAssetInfo`; photo/audio `UpdateVirtualPath`
+- Sibling guards: `MediaFileUtils::FormatRelativePath`,
+  `GetRootDirFromRelativePath`
+- Defaults: `FILE_RELATIVE_PATH_DEFAULT`, `DEFAULT_ALBUM_RELATIVE_PATH` = `""`
+- PBT: `pbt-native/medialibrary_asset_operations_get_virtual_path_pbt_test.cpp`
+- Host UT: `pbt-native/medialibrary_asset_operations_get_virtual_path_ut.cpp`
+- Internal issue: `DTS2608260052510` (fixed in internal system)
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-MEDIALIB-005"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetVirtualPath / UpdateVirtualPath empty relativePath last-char UB"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_media_library","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_media_library"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-26"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_asset_operations.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2608260052510"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_asset_operations.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_asset_operations.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

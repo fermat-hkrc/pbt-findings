@@ -1,0 +1,108 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Td5a,
+## Summary
+
+`CommonUtils::ExtractDomainFormUrl` slices the URL after `"//"` and stops
+only at `'/'`. A URL with `:port` — valid HTTP — therefore keeps the port in
+the extracted "domain", which is then passed as the **node** argument to
+`getaddrinfo_ext(domain.c_str(), nullptr, …)` (`net_dns_resolve.cpp:75`).
+DNS resolution fails for a valid probe URL with a non-default port, and the
+twin `NetHttpProbe::SetResolveOption` assembles `domain + ":" + port + ":" +
+ip` → `example.com:8080:80:ip`, a malformed `CURLOPT_RESOLVE` entry.
+
+Default connectivity-check URLs
+(`http://connectivitycheck.platform.hicloud.com/generate_204`) carry no port,
+which masks the bug. No crash / UB.
+
+Confirmed and fixed under `DTS2026091437628` (`465cf241b` "fix
+ExtractDomainFormUrl with host:port": strip `:port` after the `/` slice,
+skipping bracketed IPv6 hosts).
+
+## Vulnerable Code
+
+`utils/common_utils/src/netmanager_base_common_utils.cpp` (~1080–1100):
+
+```cpp
+size_t domainStartPos = doubleSlashPos + 2;
+size_t domainEndPos = url.find('/', domainStartPos);  // ':' is not a terminator
+if (domainEndPos != std::string::npos) {
+    domain = url.substr(domainStartPos, domainEndPos - domainStartPos);
+} else {
+    domain = url.substr(domainStartPos);
+}
+return domain;   // "example.com:8080" survives
+```
+
+## Trigger Conditions
+
+Any dual-stack probe URL with a non-default port
+(`NetMonitor::StartDualStackProbeThread` → `ExtractDomainFormUrl(httpUrl_)`).
+Port-less and bare-host URLs are unaffected.
+
+## Impact
+
+Medium — silent wrong result: the dual-stack probe DNS resolution misses for
+valid URLs; no crash.
+
+## Minimal Counterexample
+
+```
+ExtractDomainFormUrl("https://example.com:8080/path")  // "example.com:8080", want "example.com"
+ExtractDomainFormUrl("http://a:0/")                    // "a:0", want "a"
+ExtractDomainFormUrl("http://example.com/path")        // "example.com" (OK)
+```
+
+## How PBT Detected This
+
+`pbt-native/extract_domain_form_url_pbt_test.cpp` (real
+`netmanager_base_common_utils.cpp`), property `PortStrippedForDns`:
+
+```
+∀ scheme, host, port, path.
+  ExtractDomainFormUrl(scheme + "://" + host + ":" + port + "/" + path) == host
+```
+
+Shrunk witness `http://a:0/`; `RegressionPortIncluded` reconfirmed serially
+(`PBT_TEST_JOBS=1`). No-port KATs passed, hiding the port branch.
+
+## Suggested Fix
+
+After the existing `/` slice, drop `:port` on a non-bracket host (skip `'['`
+so IPv6 literals such as `[::1]` are not truncated) — as landed in
+`465cf241b`:
+
+```diff
+     } else {
+         domain = url.substr(domainStartPos);
+     }
++    if (!domain.empty() && domain.front() != '[') {
++        size_t colonPos = domain.find(':');
++        if (colonPos != std::string::npos) {
++            domain.resize(colonPos);
++        }
++    }
+     return domain;
+```
+
+Sibling `GetHostnameFromURL05` already strips `:port`; do **not** copy its
+raw `find(':')` — that truncates `http://[::1]/` to `"["`.
+
+## References
+
+- Bug: `netmanager_base_common_utils.cpp` `CommonUtils::ExtractDomainFormUrl`
+- Caller: `net_dns_resolve.cpp:75` `getaddrinfo_ext(domain.c_str(), nullptr, …)`
+- Assembler: `net_http_probe.cpp:570` `SetResolveOption`
+- Sibling: `GetHostnameFromURL05` (strips `:port`)
+- PBT: `pbt-native/extract_domain_form_url_pbt_test.cpp`
+- Internal issue: `DTS2026091437628` (fixed by `465cf241b`, 2026-09-29)
+- Report: `pbt-out/bug_reports/fixed/extract_domain_form_url_includes_port.md`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-013"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ExtractDomainFormUrl leaves :port in the DNS domain, breaking dual-stack probes"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-09-14"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026091437628"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/common_utils/src/netmanager_base_common_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/common_utils/src/netmanager_base_common_utils.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,161 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T147d,
+## Summary
+
+`Ip6RuleMap::GetNetworkAddress` builds an IPv6 network key by indexing
+`in6_addr.s6_addr` with `prefixLen / 8` and **no upper bound**. On the
+netfirewall SINGLE_IP install path, `InsertIp6SegBitmap` forwards
+`NetFirewallIpParam.mask` (`uint8_t`, 0..255) into `OrInsert` without the
+`mask > max` reject that IPv4 already has.
+
+When `prefixLen ≥ 129`, `quotient ≥ 16` → **`s6_addr[16+]` OOB** and/or a
+wrong network key → bitmap **OrInsert** merges the wrong rules. Legal
+`/0`–`/128` is fine. Confirmed and fixed by developers
+(`DTS2026081136698`).
+
+Not High: needs `mask ∈ [129,255]` on a **SINGLE_IP** IPv6 rule; install is a
+privileged netfirewall surface; MULTIPLE_IP uses `GetIp6AndMask` which emits
+`prefixlen ≤ 128`.
+
+## Vulnerable Code
+
+`services/netmanagernative/bpf/include/bitmap_manager.h` —
+`Ip6RuleMap::GetNetworkAddress` (~474–485):
+
+```cpp
+void GetNetworkAddress(in6_addr addr, int prefixLen, in6_addr &out)
+{
+    int quotient = prefixLen / 8;
+    int remainder = prefixLen % 8;
+    for (int i = 0; i < quotient; i++)
+        out.s6_addr[i] = addr.s6_addr[i] & 0xff;   // OOB if quotient > 16
+    if (remainder)
+        out.s6_addr[quotient] = ...;                // OOB if quotient >= 16
+}
+```
+
+Caller: `BitmapManager::InsertIp6SegBitmap` SINGLE_IP (~225–226) — **no**
+mask check (IPv4 insert already rejects `mask > IPV4_MAX_PREFIXLEN`):
+
+```cpp
+ip6Map->OrInsert(item.ipv6.startIp, static_cast<uint32_t>(item.mask), bitmap);
+```
+
+Reachable path: parcel `ReadUint8(mask)` → `SetFirewallRules` →
+`BuildBitmapMap` → `InsertIp6SegBitmap` SINGLE_IP.
+
+Root cause: IPv6 network-key helper never bounds `prefixLen`; IPv6 insert
+never got the IPv4-style max-prefix reject.
+
+## Trigger Conditions
+
+1. Netfirewall **SINGLE_IP** IPv6 rule with `mask ∈ [129, 255]`.
+2. `InsertIp6SegBitmap` → `OrInsert` → `GetNetworkAddress(..., mask)`.
+3. `quotient = prefixLen / 8 ≥ 16` → index past `s6_addr[15]`.
+
+Unaffected: legal `/0`–`/128`; MULTIPLE_IP IPv6 (via `GetIp6AndMask`,
+`prefixlen ≤ 128`); IPv4 path (already clamps / rejects).
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| SINGLE_IP IPv6 rule, `mask > 128` | stack OOB on netsys rule install; or wrong `networkAddr` → **OrInsert** merges wrong rules |
+| Legal `/0`–`/128` | OK |
+| MULTIPLE_IP IPv6 | does not hit this alone |
+| IPv4 `/0` / clamp | already fixed in same header |
+
+Honest limits:
+- Medium — privileged install path, specific illegal mask range, not every
+  packet.
+- OOB is on the **rule-install** SA path, not the eBPF per-packet match path.
+- Why not High: needs attacker-or-bug-supplied `mask > 128` on SINGLE_IP IPv6;
+  IPv4 already fail-closed.
+
+## Minimal Counterexample
+
+| prefixLen | quotient | Expected | Actual |
+|----------:|---------:|----------|--------|
+| 0..128 | 0..16 | OK | OK (`128` → remainder 0) |
+| **129** | 16 | reject / no index | **`s6_addr[16]` OOB** |
+| 255 | 31 | reject | OOB loop |
+
+```text
+mask = 129 (uint8_t from rule parcel)
+GetNetworkAddress(..., 129) → write past in6_addr
+```
+
+## How PBT Detected This
+
+Source-cited defect against production `bitmap_manager.h` /
+`InsertIp6SegBitmap` (IPv4 sibling insert reject as local oracle). Harness
+`pbt-native/get_network_address_pbt_test.cpp` is a placeholder; defect is not
+a linked-SUT PBT FAIL.
+
+| Claim | Holds |
+|-------|-------|
+| Real production SUT | `bitmap_manager.h:474–485` + insert ~225–226 |
+| Concrete witness | `mask=129` → `quotient=16`, remainder write at `s6_addr[16]` |
+| Local contract | IPv4 insert + IPv4 `GetNetworkAddress` siblings in same module |
+
+## Suggested Fix
+
+**One ticket, two sites** — match IPv4 insert reject + IPv4
+`GetNetworkAddress` clamp/`/0` style. Prefer fail-closed at insert; still
+bound the helper so any other caller cannot OOB.
+
+### 1) `InsertIp6SegBitmap` — reject oversize mask (mirror IPv4)
+
+```cpp
+if (item.type == SINGLE_IP) {
+    if (item.mask > IPV6_MAX_PREFIXLEN) {
+        NETNATIVE_LOGE("InsertIp6SegBitmap: invalid mask %{public}u", item.mask);
+        return NETFIREWALL_ERR;
+    }
+    ip6Map->OrInsert(item.ipv6.startIp, static_cast<uint32_t>(item.mask), bitmap);
+    // ...
+}
+```
+
+### 2) `Ip6RuleMap::GetNetworkAddress` — bound before index
+
+```cpp
+void GetNetworkAddress(in6_addr addr, int prefixLen, in6_addr &out)
+{
+    if (prefixLen < 0 || prefixLen > IPV6_MAX_PREFIXLEN) {
+        return; /* out left zeroed */
+    }
+    if (prefixLen == 0) {
+        return; /* /0 network key is all-zero */
+    }
+    int quotient = prefixLen / 8;
+    int remainder = prefixLen % 8;
+    // ... existing copy/mask loop ...
+}
+```
+
+| After fix | Result |
+|-----------|--------|
+| SINGLE_IP `mask > 128` | `NETFIREWALL_ERR` at insert; no `OrInsert` |
+| Helper `prefixLen` OOB / negative | early return; no `s6_addr[16+]` |
+| Legal `/0`–`/128` | unchanged |
+
+## References
+
+- Bug: `bitmap_manager.h` (`Ip6RuleMap::GetNetworkAddress`)
+- Caller: `BitmapManager::InsertIp6SegBitmap` (SINGLE_IP)
+- Sibling IPv4 insert reject: `bitmap_manager.cpp` (`mask > IPV4_MAX_PREFIXLEN`)
+- Sibling IPv4 `GetNetworkAddress`: clamp `>32` + `/0` special case
+- Cousin PAC class (fixed): OH-2026-NET-002 / `CheckIpv4InNet` `/0` /
+  DTS2026070856960
+- Internal issue: `DTS2026081136698`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-006"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Ip6RuleMap::GetNetworkAddress OOB on prefixLen > 128 — netfirewall bitmap mis-merge"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-11"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026081136698"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netmanagernative/bpf/include/bitmap_manager.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}],["$","span","services/netmanagernative/bpf/src/bitmap_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/bpf/src/bitmap_manager.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

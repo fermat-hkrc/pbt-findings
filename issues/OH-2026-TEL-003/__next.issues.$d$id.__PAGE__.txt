@@ -1,0 +1,110 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-TEL-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: BuildAsn1Node throws bad_alloc when offset+dataLen wraps uint32"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/telephony_core_service","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"telephony_core_service"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-09-03"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/codec/src/asn1_decoder.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026090326272"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/codec/src/asn1_decoder.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/src/asn1_decoder.cpp"}],["$","span","utils/codec/include/asn1_decoder.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/include/asn1_decoder.h"}],["$","span","utils/codec/src/asn1_node.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/src/asn1_node.cpp"}],["$","span","services/sim/src/esim_file.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/sim/src/esim_file.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:Te1e,
+## Summary
+
+`Asn1Decoder::BuildAsn1Node` guards incomplete contents with
+`offset + dataLen > end_` — adding two `uint32_t`s. `5 + 0xFFFFFFFF` wraps
+to `4`, the check passes, and
+`vector(begin()+offset, begin()+offset+dataLen)` requests a ~4GiB range →
+**`std::bad_alloc`** instead of `nullptr`. Same-file sibling ctor
+(`asn1_decoder.cpp:29`) already does `offset > (UINT32_MAX - decodeLen)`
+before adding. Confirmed and fixed by developers (`DTS2026090326272`).
+
+Callers treat `nullptr` as parse failure (`Asn1NextNode` /
+`EsimFile::Asn1ParseResponse`).
+
+## Vulnerable Code
+
+`utils/codec/src/asn1_decoder.cpp` (106–109):
+
+```cpp
+if (offset + dataLen > end_) {
+    return nullptr;
+}
+std::vector<uint8_t> byteStream(srcData_.begin() + offset, srcData_.begin() + offset + dataLen);
+```
+
+`offset` and `dataLen` are `uint32_t`. The add wraps at 2³².
+
+Witness: `src={0x84,0xFF,0xFF,0xFF,0xFF}` — long-form length `0xFFFFFFFF`,
+then `offset = 5`. `5 + 0xFFFFFFFF == 4`; `4 > end_` (`5`) is false.
+
+Public path: `Asn1NextNode` on `{0x04, 0x84, 0xFF, 0xFF, 0xFF, 0xFF}`.
+
+## Trigger Conditions
+
+1. Untrusted eUICC/ASN.1 bytes with a 4-byte contents length of
+   `0xFFFFFFFF` (long-form `0x84 FF FF FF FF`).
+2. Wrapped `offset + dataLen` ≤ `end_` passes the guard.
+3. `vector` over ~4GiB → `std::bad_alloc` (not `nullptr`).
+
+Honest limit: well-formed decoder walks usually keep declared length
+in-window. The hole is the guard, not a proven field PDU that already
+carries `0xFFFFFFFF`.
+
+## Impact
+
+- `std::bad_alloc` or a ~4GiB allocation on a public parse path.
+- High — process crash/DoS; not a wrong node on a valid TLV.
+
+| Witness | Input | Expected | Actual |
+|---|---|---|---|
+| wrap | `src={0x84,0xFF,0xFF,0xFF,0xFF}`, `offset=0`, `tag=0x04` | `nullptr` | **`std::bad_alloc`** |
+| in-range | short-form length that fits the window | node | node |
+| incomplete, no wrap | claimed 10, have 3 | `nullptr` | `nullptr` |
+
+## How PBT Detected This
+
+`pbt-native/build_asn1_node_pbt_test` — links the REAL `asn1_decoder.cpp`
+(not a model). Oracle: incomplete definite-length contents → `nullptr`.
+
+| Property | Result |
+|---------|--------|
+| `ShortFormPayloadRoundTrip` / `LongFormPayloadRoundTrip` / `Asn1WriteLengthRoundTrip` | PASS |
+| `IncompletePayloadReturnsNull` / `OffsetPastEndReturnsNull` | PASS |
+| `PositionAdvancesPastPayload` / `TrailingBytesDoNotAffectPayload` | PASS |
+| `OversizeLongFormLengthReturnsNull` / `LongFormLeadingZeroAgreesWithShortForm` | PASS |
+| `FourByteAllFfLengthReturnsNull` | **FAIL** `std::bad_alloc` |
+
+```bash
+cmake -B pbt-native/build pbt-native
+cmake --build pbt-native/build -j --target build_asn1_node_pbt_test
+./pbt-native/build/build_asn1_node_pbt_test \
+  --gtest_filter='*FourByteAllFfLengthReturnsNull*'
+```
+
+## Suggested Fix
+
+Subtract, don't add — same shape as `asn1_decoder.cpp:29`:
+
+```diff
+-    if (offset + dataLen > end_) {
++    if (offset > end_ || dataLen > end_ - offset) {
+         TELEPHONY_LOGE("Incomplete data at position: offset=%{public}u, dataLen=%{public}u, leftLength=%{public}u.",
+             offset, dataLen, (end_ - offset));
+         return nullptr;
+     }
+```
+
+After fix: `{0x84,0xFF,0xFF,0xFF,0xFF}` → `nullptr`, no alloc; in-range /
+incomplete no-wrap unchanged.
+
+## References
+
+- Bug: `utils/codec/src/asn1_decoder.cpp:109`
+- Header: `utils/codec/include/asn1_decoder.h:35`
+- Sibling wrap check: `utils/codec/src/asn1_decoder.cpp:29`
+- Callers: `asn1_decoder.cpp:80`; `esim_file.cpp:515`; `asn1_node.cpp:203`
+- PBT: `pbt-native/build_asn1_node_pbt_test.cpp`
+- Internal issue: `DTS2026090326272` (fixed in internal system)
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

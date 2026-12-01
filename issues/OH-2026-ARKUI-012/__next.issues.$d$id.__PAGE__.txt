@@ -1,0 +1,106 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-ARKUI-012"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Backward GetTargetIndexInfoWithBenchMark starts a new line after a partial last matrix line"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_ace_engine","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_ace_engine"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-09-15"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2609150153174"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp"}],["$","span","frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_layout_algorithm.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_layout_algorithm.cpp"}],"$L3"]}]]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","span","test/pbt/core/pattern/grid/grid_get_target_index_info_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"test/pbt/core/pattern/grid/grid_get_target_index_info_pbt_test.cpp"}]
+9:Tce8,
+## Summary
+
+`GetTargetIndexInfoWithBenchMark` seeds `scrollToIndex` when the target is
+outside the cached matrix. On `isTargetBackward` it always sets:
+
+```cpp
+benchmarkIndex = lastItem + 1
+mainStartIndex = lastLine + 1
+```
+
+If the last cached line is **not full**, `lastItem+1` still belongs on
+`lastLine`. When `target == lastItem+1` the packing loop does not run, so the
+viewport starts at `(lastLine+1, lastItem+1)` — one main line too far down.
+No crash.
+
+**Confirmed and fixed** under `DTS2609150153174` (upstream `9a981bf125c` "fix GetTargetIndexInfoWithBenchMark bug").
+
+## Contract
+
+Backward seed + packing from `lastItem+1` must yield the same
+`(startMainLineIndex_, startIndex_)` as packing `[0, target]` from line 0.
+For a regular grid (`irregularIndexes` empty, span 1) that is
+`(T / C, (T / C) * C)`. Leftover cross slots on the last cached line stay
+on that line.
+
+Callers only take backward when `targetIndex` is past the last matrix item
+(`grid_scroll_layout_algorithm.cpp:1177-1180`).
+
+## Vulnerable Code
+
+`grid_scroll_with_options_layout_algorithm.cpp` (~89–96):
+
+```cpp
+    int32_t benchmarkIndex = (isTargetBackward && !info_.gridMatrix_.empty())
+                                 ? info_.gridMatrix_.rbegin()->second.rbegin()->second + 1
+                                 : 0;
+    int32_t mainStartIndex = (isTargetBackward && !info_.gridMatrix_.empty())
+                                 ? info_.gridMatrix_.rbegin()->first + 1
+                                 : 0;
+```
+
+Always `lastLine+1` / `lastItem+1`. The inner loop then starts every line
+with a full `crossCount_` reserve. Leftover slots on the last cached line
+are never offered to `lastItem+1`.
+
+## Minimal Counterexample
+
+```cpp
+// crossCount_ = 8
+// gridMatrix_ = { 0: { 0: 0 } }   // only item 0 on line 0
+GetTargetIndexInfoWithBenchMark(wrapper, /*isTargetBackward=*/true, /*targetIndex=*/1);
+
+// Expected: startMainLineIndex_ = 0, startIndex_ = 0
+// Actual:   startMainLineIndex_ = 1, startIndex_ = 1
+```
+
+## How PBT Detected This
+
+Harness: `test/pbt/core/pattern/grid/grid_get_target_index_info_pbt_test.cpp`.
+Oracle: metamorphic vs packing from 0 (`BackwardRegularPrefixAgreesWithForward`).
+
+| Property | Result |
+|----------|--------|
+| `BackwardRegularPrefixAgreesWithForward` | **FAIL** (partial last line) |
+| `…regression_partial_last_line` (`C=8`, `{0:0}`, target `1`) | **FAIL** |
+
+## Impact
+
+`scrollToIndex` on a Grid with `layoutOptions` can place the target one main
+line too far down when the last cached line still has leftover cross slots.
+Does not trigger on `isTargetBackward=false` or when the last cached line
+is full.
+
+## Suggested Fix
+
+If the last cached line is not full, drop the backward shortcut and pack
+from 0 (same as `isTargetBackward=false`):
+
+```cpp
+if (isTargetBackward && !info_.gridMatrix_.empty() &&
+    static_cast<int32_t>(info_.gridMatrix_.rbegin()->second.size()) < info_.crossCount_) {
+    benchmarkIndex = 0;
+    mainStartIndex = 0;
+}
+```
+
+## References
+
+- Bug: `frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp`
+- Callers: `grid_scroll_layout_algorithm.cpp` (`UpdateGridLayoutInfo` / `ScrollToIndexStart`)
+- PBT: `test/pbt/core/pattern/grid/grid_get_target_index_info_pbt_test.cpp`
+- Internal issue: `DTS2609150153174`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

@@ -1,0 +1,95 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-INT-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-191"," — Integer Underflow (Wrap or Wraparound)"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: File::GetSpanFromId offset past fileSize → size_t underflow"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-08"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"static_core/libarkfile/file.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026080812034"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","static_core/libarkfile/file.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/libarkfile/file.h"}],["$","span","static_core/libarkbase/utils/span.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/libarkbase/utils/span.h"}],["$","span","libpandafile/file.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"libpandafile/file.h"}],["$","span","pbt-native/get_span_from_id_offset_underflow_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/get_span_from_id_offset_underflow_pbt_test.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:Tadc,
+## Summary
+
+Static `File::GetSpanFromId` builds a file-wide span and takes the suffix at
+the entity offset via `file.Last(file.size() - id.GetOffset())` with **no**
+check that `offset < fileSize`. When `offset > size`, unsigned wrap yields a
+huge `length` into `Span::Last` (`ASSERT` fail-open under `NDEBUG`) → an
+enormous/bad span is handed to essentially every static entity accessor.
+
+Dynamic sibling rejects first:
+`ThrowIfWithCheck(!id.IsValid() || id.GetOffset() >= file.size(), …)`.
+Confirmed and fixed under `DTS2026080812034` (internal system).
+
+## Vulnerable Code
+
+`static_core/libarkfile/file.h`:
+
+```cpp
+Span<const uint8_t> GetSpanFromId(EntityId id) const
+{
+    const Header *header = GetHeader();
+    Span file(GetBase(), header->fileSize);
+    return file.Last(file.size() - id.GetOffset());  // no offset < size gate
+}
+```
+
+## Contract
+
+1. Invalid or past-end `EntityId` must not produce a span via unsigned wrap.
+2. For `offset < fileSize`, returned span size is `fileSize - offset` starting
+   at `base + offset`.
+3. In-tree reference: dynamic `libpandafile` `GetSpanFromId` + `ThrowIfWithCheck`.
+
+## Minimal Counterexample
+
+```cpp
+// file image length N = 16, EntityId offset = 20
+Span file(base, 16);
+size_t length = file.size() - 20;   // size_t wrap → very large
+file.Last(length);
+// Expected: reject (sibling ThrowIfWithCheck)
+// Actual (NDEBUG): huge/poisoned Span returned to callers
+```
+
+## How PBT Detected This
+
+Harness: `pbt-native/get_span_from_id_offset_underflow_pbt_test.cpp`.
+
+| Property | Result (unfixed SUT) |
+|---|---|
+| `off < N` suffix length `N-off` | PASS |
+| `off >= N` must not wrap / huge Last | FAIL |
+
+## Impact
+
+| Axis | Rating |
+|------|--------|
+| Impact when hit | Huge/bad span → OOB / corrupt decode across all `GetSpanFromId` clients |
+| Likelihood on well-formed abc | Low — entity offsets in range |
+| Likelihood on corrupt EntityId / truncated file | Medium |
+| Overall | **Medium** |
+
+Blast radius is large when hit: class/method/field/code/debug/literal/file_reader
+accessors all go through this helper.
+
+## Suggested Fix
+
+Match libpandafile: reject invalid / `offset >= file.size()` **before** `Last`.
+
+```cpp
+ThrowIfWithCheck(!id.IsValid() || id.GetOffset() >= file.size(),
+                 File::INVALID_FILE_OFFSET, ...);
+return file.Last(file.size() - id.GetOffset());
+```
+
+## References
+
+- Bug: `static_core/libarkfile/file.h` (`GetSpanFromId`)
+- Safe sibling: `libpandafile/file.h` (`ThrowIfWithCheck` before `Last`)
+- `Span::Last` fail-open under NDEBUG: `static_core/libarkbase/utils/span.h`
+- PBT: `pbt-native/get_span_from_id_offset_underflow_pbt_test.cpp`
+- Related empty-span helpers: [ARK-2026-BUF-002](./ARK-2026-BUF-002.md)–[004](./ARK-2026-BUF-004.md)
+- Internal issue: `DTS2026080812034`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

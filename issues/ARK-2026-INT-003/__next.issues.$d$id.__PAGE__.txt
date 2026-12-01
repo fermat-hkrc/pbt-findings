@@ -1,0 +1,128 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T1157,
+## Summary
+
+`panda::helpers::string::ParseInt` clears `errno = 0` before calling `strtoll`
+but never reads `errno` afterwards. On overflow, `strtoll` saturates to
+`LLONG_MAX` / `LLONG_MIN` and sets `errno = ERANGE`. When `T` is the widest
+type (`long long` / `intmax_t`), the function's own `min`/`max` defaults are
+the type limits, so the post-parse range check `result < min || max < result`
+cannot fire — the function returns `true` with the saturated value, reporting
+a successful parse of an out-of-range input.
+
+## Contract
+
+POSIX `strtoll`: on range error it returns `LLONG_MAX` / `LLONG_MIN` and sets
+`errno = ERANGE` — this is **not** a successful parse. `ParseInt` already
+clears `errno` and requires full consumption (`*end == '\0'`); to honor the
+contract it must also reject `errno == ERANGE`.
+
+Caller `ParseNumericId` (`numeric_id.h:48`) parses into `intmax_t` with
+`min = 0` and treats `false` as `"Invalid id"` — with the bug, a saturated
+`LLONG_MAX` is accepted as a valid inspector script / breakpoint / frame /
+object id.
+
+## Vulnerable Code
+
+`libpandabase/include/libpandabase/utils/string_helpers.h` (~73–101):
+
+```cpp
+errno = 0;
+char *end = nullptr;
+long long int result = strtoll(str, &end, base);
+//                                              ^^^^^^^^^^^^^^^^^^^^^
+//                                              BUG: errno never read — ERANGE ignored
+if (str == end || *end != '\0') { errno = EINVAL; return false; }
+if (result < min || max < result) { errno = ERANGE; return false; }
+*num = static_cast<T>(result);
+return true;
+```
+
+`strtoll` has already written both `ERANGE` and the saturated value. The
+range check cannot see past the destination type's own limits, so for
+`T = long long` it is dead code on overflow.
+
+## Root Cause
+
+The error channel of `strtoll` (`errno == ERANGE`) is unchecked. The
+`min`/`max` clamp catches overflow only for **narrower** destination types
+(e.g. `int32_t`); for the widest type the clamp coincides with the saturation
+value and never rejects.
+
+## Minimal Counterexample
+
+```cpp
+long long out = 7;
+ParseInt(std::string("10000000000000000000"), &out);  // true; out == LLONG_MAX (expected: false, out unchanged)
+ParseInt(std::string("9223372036854775808"), &out);   // true; out == LLONG_MAX (LLONG_MAX + 1)
+
+int32_t out32 = 7;
+ParseInt(std::string("2147483648"), &out32);          // false (narrow T already caught by min/max)
+```
+
+## When the Bug Triggers
+
+Any decimal (or hex) literal whose magnitude does not fit in `long long`,
+parsed with `T = long long` / `intmax_t` (default `min`/`max`). Narrow `T`
+is unaffected. Not a crash: the parser reports success and hands back a
+saturated value.
+
+## Why Existing Tests Missed It
+
+No in-tree gtest exercised `ParseInt` with an out-of-`long long`-range
+decimal against the widest instantiation. Existing coverage used narrow
+types (where the `min`/`max` clamp passes) or in-range values.
+
+## How PBT Detected This
+
+`libpandabase/tests/parse_int_pbt_test.cpp` — real header under test;
+oracle is an independent `strtoll` run with `errno == ERANGE` (differential):
+
+| Property | Result |
+|----------|--------|
+| `DecimalToStringRoundTrip` / `OutOfRangeRejected` (`int32_t`) | PASS |
+| `LongLongOverflowRejected` | **FAIL** — `"10000000000000000000"` accepted |
+| `LongLongOverflowSaturates` | FAIL — out-param overwritten, not left intact |
+| `SignedHexAgreesWithStrtoll` / leftover / hex | PASS |
+
+Serial reconfirm: `PBT_TEST_JOBS=1`.
+
+## Impact
+
+- Exported public header (`libpandabase/utils/string_helpers.h`); inspector
+  id path (`ParseNumericId` → `inspector_server.cpp`) accepts saturated
+  `LLONG_MAX` as a valid id instead of `"Invalid id"`.
+- Silent wrong-value success — no crash, no error signal.
+
+## Fix
+
+Read the `errno` that is already cleared before the call:
+
+```cpp
+long long int result = strtoll(str, &end, base);
+if (errno == ERANGE) {
+    return false;
+}
+```
+
+**Status: fixed upstream** — commit `bf74c199ec` "Fix ParseInt overflow
+handling" (merged via `!14824 merge fix/parseint-overflow into master`)
+adds exactly this guard at `string_helpers.h:89`. Local tree shows the fix.
+
+## References
+
+- Bug: `libpandabase/include/libpandabase/utils/string_helpers.h:85-96`
+- Caller: `numeric_id.h:48` (`ParseNumericId`); `inspector_server.cpp`
+- PBT: `libpandabase/tests/parse_int_pbt_test.cpp`
+- Upstream fix: `bf74c199ec` (`!14824`), issue #12529
+- Internal issue: `DTS2026082563048`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-INT-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-252"," — Unchecked Return Value"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ParseInt treats strtoll overflow as success (ERANGE never read, LLONG_MAX returned)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","0.1","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-25"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"libpandabase"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082563048"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","libpandabase/include/libpandabase/utils/string_helpers.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"libpandabase/include/libpandabase/utils/string_helpers.h"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

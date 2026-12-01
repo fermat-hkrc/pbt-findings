@@ -1,0 +1,89 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tafa,
+## Summary
+
+`LinearFifo::ordered_remove_item` computes wrong slice bounds when the readable region wraps around the backing buffer. Both wrapped sub-branches use `count - head` / `head - count` instead of the correct `wrap_len = head + count - buf_len`. Result: panic in debug builds, silent FIFO corruption in release builds.
+
+One in-tree caller exists at `src/runtime/bake/dev_server/source_map_store.rs`.
+
+## Vulnerable Code
+
+`src/collections/linear_fifo.rs` — wrapped branch of `ordered_remove_item`:
+
+```rust
+if index < head {
+    shift_down_one(&mut buf[index..count - head]);       // ← wrong bound
+} else {
+    let wrap = unsafe { ptr::read(buf.as_ptr()) };
+    shift_down_one(&mut buf[index..]);
+    unsafe { ptr::write(buf.as_mut_ptr().add(buf_len - 1), wrap) };
+    shift_down_one(&mut buf[..head - count]);             // ← wrong bound
+}
+```
+
+## Root Cause
+
+When readable data wraps, the readable region splits into two segments:
+- **tail:** `buf[head..buf_len)`
+- **wrapped prefix:** `buf[..wrap_len)` where `wrap_len = head + count - buf_len`
+
+Both sub-branches use the wrong expression:
+- `index < head` branch uses `count - head` → underflows when `head > count`, wrong otherwise
+- `index >= head` branch uses `head - count` → underflows when `head < count`, wrong otherwise
+
+## Reproducer
+
+A valid wrapped state reaching the `index >= head` sub-branch:
+
+| Step | Operation | `head` | `count` | `buf_len` |
+|------|-----------|--------|---------|-----------|
+| 1 | write 12 items | 0 | 12 | 16 |
+| 2 | read 8 items | 8 | 4 | 16 |
+| 3 | write 10 items | 8 | 14 | 16 |
+| 4 | call `ordered_remove_item(6)` | 8 | 14 | 16 |
+
+```
+Step 3: wraps because buf_len - head = 8 < count = 14
+  tail length: buf_len - head = 8
+  wrapped prefix: head + count - buf_len = 8 + 14 - 16 = 6
+
+Step 4: index = 8 + 6 = 14 → index >= head branch
+head - count = 8 - 14 → usize underflow → panic (debug) / corruption (release)
+```
+
+Other wrapped sub-branch reachable with `head=12, count=8, buf_len=16` where `count - head` underflows.
+
+## Suggested Fix
+
+Compute `wrap_len` once and use it in both branches:
+
+```rust
+let wrap_len = head + count - buf_len;
+
+if index < head {
+    shift_down_one(&mut buf[index..wrap_len]);
+} else {
+    let wrap = unsafe { ptr::read(buf.as_ptr()) };
+    shift_down_one(&mut buf[index..]);
+    unsafe { ptr::write(buf.as_mut_ptr().add(buf_len - 1), wrap) };
+    shift_down_one(&mut buf[..wrap_len]);
+}
+```
+
+## Test Coverage Gap
+
+No existing tests validate `ordered_remove_item` against wrapped layouts. Needed regression tests:
+1. Create wrapped readable data, remove item where `index >= head`
+2. Create wrapped readable data, remove item where `index < head`
+3. Verify FIFO contents against reference `Vec`
+4. Cover both `head < count` and `head > count` wrapped states
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"BUN-2026-ARITH-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: LinearFifo::ordered_remove_item uses wrong wrap length — panics or corrupts data"}],["$","a",null,{"href":"https://github.com/oven-sh/bun/issues/31563","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"github.com/oven-sh/bun/issues/31563"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://github.com/oven-sh/bun","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"bun"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","92.7","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-05-29"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"collections"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"Rust"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"unknown"}]]}],"$undefined"]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","src/collections/linear_fifo.rs",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"src/collections/linear_fifo.rs"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

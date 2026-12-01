@@ -1,0 +1,48 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"HITLS-2026-CRYPTO-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-1078"," — Inappropriate Source Code Style, Formatting, and Commenting"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"XTS mode outLen formula in documentation always yields multiple of 16, but implementation does not"}],["$","a",null,{"href":"https://gitcode.com/openHiTLS/openhitls/issues/149","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"gitcode.com/openHiTLS/openhitls/issues/149"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openHiTLS/openhitls","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"openHiTLS"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","1.1","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-05-19"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"crypto"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"*"}]]}],"$undefined"]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","include/crypto/crypt_eal_cipher.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"include/crypto/crypt_eal_cipher.h"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T70c,
+## Summary
+
+The documentation for XTS mode in `include/crypto/crypt_eal_cipher.h:159-162` states that `outLen = (inLen / 16 - 2) * 16`, which always produces a multiple of 16. The actual implementation does not always return a multiple of 16, meaning callers relying on the documented formula may allocate insufficient buffer space.
+
+## Problem
+
+The documented formula:
+
+```
+1. When data is input for the first time, outLen = (inLen / 16 - 2) * 16.
+2. Enter the encrypted data for multiple times. At this time, outLen = ((inLen + cache) / 16 - 2) * 16.
+```
+
+Both expressions always yield a multiple of 16 due to integer division by 16 followed by multiplication by 16. However, the implementation does not always produce output lengths that are multiples of 16, making the documentation misleading.
+
+A unit test confirming the discrepancy is provided at:
+https://github.com/openHiTLS/openHiTLS/commit/34cea5020c740a503539f84cc3142b01374fa8df
+
+The issue was confirmed as a documentation bug, not an implementation bug.
+
+## Trigger Conditions
+
+1. Caller reads the XTS mode documentation in `crypt_eal_cipher.h`
+2. Caller uses the documented formula to calculate expected output buffer size
+3. Caller allocates buffer based on `(inLen / 16 - 2) * 16`
+4. Implementation returns a different (potentially larger) output length
+5. Buffer overflow or truncation may occur
+
+## Impact
+
+- **Buffer miscalculation**: Callers trusting the documented formula may allocate insufficient buffers for XTS mode output
+- **Misleading API contract**: Developers cannot rely on the documented behavior for correct buffer sizing
+
+## Suggested Fix
+
+Update the documentation in `crypt_eal_cipher.h:159-162` to accurately describe the actual output length calculation, removing the claim that `outLen` is always a multiple of 16.3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

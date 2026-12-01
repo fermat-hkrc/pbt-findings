@@ -1,0 +1,115 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Td1e,
+## Summary
+
+`napi_get_value_string_latin1` copies a JS string as Latin-1 into `buf`.
+`bufsize` is the destination size **including** the NUL. Utf8 and utf16 in the
+same file pass `bufsize - 1` into the writer, then store `'\0'` at
+`buf[copied]`. Latin1 passes the **full** `bufsize`, so when the string is at
+least `bufsize` bytes it writes `bufsize` payload bytes and then
+`buf[bufsize] = '\0'` — one past the caller buffer. `*result` is also one too
+large (the NUL is counted as payload). Confirmed and fixed under
+`DTS2026082238400`.
+
+## Vulnerable Code
+
+`native_engine/native_api.cpp` `napi_get_value_string_latin1` (~805–810):
+
+```cpp
+} else if (LIKELY(bufsize != 0)) {
+    uint32_t copied = stringVal->WriteLatin1WithoutSwitchState(vm, buf, bufsize);
+    buf[copied] = '\0';
+    if (result != nullptr) {
+        *result = copied;
+    }
+}
+```
+
+`WriteLatin1WithoutSwitchState` writes `min(|s|, bufsize)` payload bytes and
+does not add a NUL. Then `buf[copied] = '\0'` with `copied == bufsize` is out
+of range.
+
+Same-job siblings reserve the NUL (`native_api.cpp` utf8 ~838–841, utf16
+~874–875):
+
+```cpp
+uint32_t copied = stringVal->WriteUtf8(vm, buf, bufsize - 1, true) - 1;
+buf[copied] = '\0';
+
+uint32_t copied = stringVal->WriteUtf16(vm, buf, bufsize - 1); // reserve "\0"
+buf[copied] = '\0';
+```
+
+## Contract
+
+Node-API: `bufsize` includes the terminator. On truncation, copy at most
+`bufsize - 1` payload bytes. `*result` is bytes copied **excluding** the NUL.
+
+`copied = min(|s|, bufsize - 1)`, `buf[copied] == '\0'`, and `buf[bufsize]` is
+never written. Does not fire when `buf == nullptr` (length query) or when
+`|s| < bufsize`.
+
+## Minimal Counterexample
+
+```cpp
+char buf[1];
+size_t n = 99;
+// JS string "A" (or longer)
+napi_get_value_string_latin1(env, js, buf, 1, &n);
+// Expected: n == 0, buf[0] == '\0'
+// Actual:   n == 1, buf[0] == 'A', buf[1] == '\0'  // OOB
+```
+
+`"hi"` / `bufsize == 2`: expected `{'h','\0'}` and `n == 1`; actual payload
+fills both bytes and the NUL lands at index 2.
+
+## How PBT Detected This
+
+Harness: `pbt-native/get_value_string_latin1_pbt_test.cpp`. Canary byte at
+`buf[bufsize]`. Oracle: `copied == min(|s|, bufsize - 1)` and canary unchanged.
+
+| Property / regression | Result |
+|---|---|
+| Truncation + canary | FAIL |
+| `BufsizeOneHoldsOnlyNul` (`"A"` / 1) | FAIL |
+| `ExactFitBufsizeLeavesRoomForNul` | FAIL |
+
+In-tree unit tests copy with `bufferSize + 1`, so they never pass
+`bufsize == 1` or `bufsize == strlen` on a non-empty string.
+
+## Impact
+
+One-byte write past the caller buffer on the public Latin-1 truncation path,
+whenever the Latin-1 length is **≥ `bufsize`**. That includes a fixed
+`char buf[N]` with a longer JS string, and `malloc(len)` + `bufsize == len`
+(query-then-copy without `+1`). Not a guaranteed crash: the extra byte lands
+immediately after the caller's buffer.
+
+## Suggested Fix
+
+Match utf8/utf16: reserve one byte for the NUL.
+
+```cpp
+uint32_t copied = stringVal->WriteLatin1WithoutSwitchState(vm, buf, bufsize - 1);
+buf[copied] = '\0';
+```
+
+Witness `"A"` / `bufsize = 1`: `copied == 0`, `buf[0] == '\0'`, no write at
+index 1.
+
+## References
+
+- Bug: `native_engine/native_api.cpp` (`napi_get_value_string_latin1`)
+- Siblings: utf8 / utf16 in the same file (pass `bufsize - 1`)
+- PBT: `pbt-native/get_value_string_latin1_pbt_test.cpp`
+- Internal issue: `DTS2026082238400`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NAPI-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-787"," — Out-of-bounds Write"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: napi_get_value_string_latin1 writes one byte past buf[bufsize-1]"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_napi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_napi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-22"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"native_engine/native_api.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082238400"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","native_engine/native_api.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"native_engine/native_api.cpp"}],["$","span","pbt-native/get_value_string_latin1_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/get_value_string_latin1_pbt_test.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,125 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-BT-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-248"," — Uncaught Exception"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ClassicUtils::ConvertHexStringToInt uncaught stol throw and silent prefix parse"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_bluetooth_service","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_bluetooth_service"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/bluetooth/service/src/classic/classic_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026063027223"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/bluetooth/service/src/classic/classic_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_utils.cpp"}],["$","span","services/bluetooth/service/src/classic/classic_utils.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_utils.h"}],["$","span","services/bluetooth/service/src/classic/classic_adapter_properties.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_adapter_properties.cpp"}],"$L3"]}]]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","span","services/bluetooth/service/src/classic/classic_adapter.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_adapter.cpp"}]
+9:Tea0,
+## Summary
+
+`ClassicUtils::ConvertHexStringToInt` walks the input in 2-char steps and
+calls `std::stol(..., 16)` with no validation and no `try/catch`:
+
+1. **Uncaught throw (DoS).** `"ZZ"` → `std::invalid_argument` escapes →
+   bluetooth service `std::terminate`.
+2. **Silent prefix parse.** `"1G3F"` → `[0x01, 0x3F]`. `stol` stops at the
+   first non-hex char and returns the leading value; no error.
+3. **Odd length.** `"ABC"` → `[0xAB, 0x0C]`. The leftover nibble becomes a
+   byte that was never in the input.
+
+Callers restore paired-device link keys and HID descriptors from config.
+Confirmed and fixed under `DTS2026063027223`.
+
+## Vulnerable Code
+
+`services/bluetooth/service/src/classic/classic_utils.cpp` (~44–50):
+
+```cpp
+void ClassicUtils::ConvertHexStringToInt(const std::string &str, std::vector<uint8_t> &value)
+{
+    for (size_t i = 0; i < str.size(); i = i + 2) {
+        long k = std::stol(str.substr(i, 2), nullptr, 16);
+        value.push_back(k);
+    }
+}
+```
+
+Sibling `BleUtils::ConvertHexStringToInt` (`ble_utils.cpp:45`) is the same
+loop (IRK/LTK/CSRK restore).
+
+## Trigger Conditions
+
+1. Config string is not even-length `[0-9A-Fa-f]+` (corrupt file, hand edit,
+   or a non-hex pair written into the store).
+2. Load path calls the converter:
+   - `ClassicAdapterProperties` — `GetRemoteLinkkey` → link key
+   - `ClassicAdapter::GetHidDescInfo` — HID descriptor
+3. `"ZZ"`-class pair throws; `"1G…"`-class pair returns wrong bytes.
+
+Unaffected: output of `ConvertIntToHexString` (always even, hex digits only).
+
+## Impact
+
+| Input | Expected | Actual |
+|---|---|---|
+| `"ZZ"` | reject | **`std::invalid_argument` uncaught** |
+| `"1G3F"` | reject | `[0x01, 0x3F]` (silent) |
+| `"ABC"` | reject | `[0xAB, 0x0C]` |
+| `"ABCD"` | `[0xAB, 0xCD]` | OK |
+
+High: uncaught exception kills the service. Mixed/odd input is silent
+corruption (wrong link key / HID desc, no error).
+
+## Minimal Counterexample
+
+```text
+ConvertHexStringToInt("ZZ", out)     // throws std::invalid_argument
+ConvertHexStringToInt("1G3F", out)   // out = [0x01, 0x3F]
+ConvertHexStringToInt("ABC", out)    // out = [0xAB, 0x0C]
+```
+
+## How PBT Detected This
+
+`pbt-native/classic_hexstring_to_int_pbt_test.cpp` — loop body extracted
+verbatim from `classic_utils.cpp:44-50`.
+
+| Property | Result |
+|----------|--------|
+| `NonHexMustNotCrash` | **FAIL** (`"ZZ"` throws) |
+| `MixedHexMustBeRejected` | **FAIL** (`"1G3F"` → `[0x01, 0x3F]`) |
+| `OddLengthProducesWrongByteCount` | documents `"ABC"` → 2 bytes |
+| `ValidHexRoundTripsControl` | PASS |
+
+```bash
+cmake --build pbt-native/build --target classic_hexstring_to_int_pbt_test
+./pbt-native/build/classic_hexstring_to_int_pbt_test
+```
+
+## Suggested Fix
+
+Reject odd length and non-hex explicitly; no exceptions across the boundary:
+
+```cpp
+bool ClassicUtils::ConvertHexStringToInt(const std::string &str, std::vector<uint8_t> &value)
+{
+    if (str.size() % 2 != 0) return false;
+    auto nib = [](unsigned char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        return -1;
+    };
+    for (size_t i = 0; i < str.size(); i += 2) {
+        int hi = nib(str[i]), lo = nib(str[i + 1]);
+        if (hi < 0 || lo < 0) return false;
+        value.push_back(static_cast<uint8_t>((hi << 4) | lo));
+    }
+    return true;
+}
+```
+
+## References
+
+- Bug: `classic_utils.cpp` (`ClassicUtils::ConvertHexStringToInt`)
+- Callers: `classic_adapter_properties.cpp` (link key), `classic_adapter.cpp`
+  (`GetHidDescInfo`)
+- Sibling: `ble_utils.cpp` (`BleUtils::ConvertHexStringToInt`)
+- PBT: `pbt-native/classic_hexstring_to_int_pbt_test.cpp`
+- Internal issue: `DTS2026063027223`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

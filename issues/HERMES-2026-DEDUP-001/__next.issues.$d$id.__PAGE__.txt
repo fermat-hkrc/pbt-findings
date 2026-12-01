@@ -1,0 +1,110 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tc75,
+## Summary
+
+`merge_session_messages_append_only` in `api/models.py` fails to deduplicate state messages that share a legacy merge key (messages without explicit `id`/`message_id` fields). Two independent gaps: an early-return path that skips dedup entirely when the sidecar is empty, and a main merge loop that only records `message_id` keys in `seen_message_keys` so duplicate legacy keys pass through.
+
+## Impact
+
+- **Severity: MEDIUM** — users see the same message twice in chat history when state DB contains duplicate rows
+- No error/warning produced
+- Database compaction, recovery, or race conditions can produce such duplicate rows, so the bug is reachable in normal operation
+
+## Root Cause
+
+### Gap 1: Early return path (line 3954)
+
+```python
+if not sidecar_messages:
+    if watermark_timestamp is not None:
+        return [
+            msg for msg in state_messages
+            if (timestamp := _message_timestamp_as_float(msg)) is not None
+            and timestamp <= watermark_timestamp
+        ]
+    return state_messages   # ← returns state verbatim, no dedup
+```
+
+When `sidecar_messages` is empty, returns `state_messages` directly (or filtered) without any deduplication.
+
+### Gap 2: Main merge loop (line 4052)
+
+```python
+if key[0] == "message_id":
+    seen_message_keys.add(key)   # ← ONLY for message_id keys
+```
+
+`seen_message_keys` only tracks `message_id` keys in the state loop. Legacy keys like `('legacy', 'user', 'hello', '', '', '')` are never recorded — a second state message with the same legacy key passes the `if key in seen_message_keys` check and gets appended again.
+
+## Reproduction
+
+```python
+from api.models import merge_session_messages_append_only
+
+state = [
+    {"role": "user", "content": "hello"},
+    {"role": "user", "content": "hello"},  # duplicate
+]
+
+# Gap 1: empty sidecar → early return, no dedup
+result = merge_session_messages_append_only([], state)
+print(len(result))  # 2 (expected 1)
+
+# Gap 2: non-empty sidecar → main loop skips legacy dedup
+sidecar = [{"role": "system", "content": "sys", "id": "s1"}]
+result = merge_session_messages_append_only(sidecar, state)
+print(len(result))  # 3 (expected 2)
+```
+
+| Sidecar | State | Expected | Actual |
+|---|---|---|---|
+| `[]` | `[a, a]` | 1 | **2** (Gap 1) |
+| `[system]` | `[a, a]` | 2 | **3** (Gap 2) |
+| `[{id, a}]` | `[a, a]` | 1 | **2** (Gap 2) |
+
+## Suggested Fix
+
+### Fix Gap 2 — main loop
+
+```python
+# before
+if key[0] == "message_id":
+    seen_message_keys.add(key)
+
+# after
+seen_message_keys.add(key)
+```
+
+Every message that reaches the append point should have its key recorded, regardless of prefix.
+
+### Fix Gap 1 — early return
+
+```python
+if not sidecar_messages:
+    if watermark_timestamp is not None:
+        filtered = [
+            msg for msg in state_messages
+            if (timestamp := _message_timestamp_as_float(msg)) is not None
+            and timestamp <= watermark_timestamp
+        ]
+    else:
+        filtered = state_messages
+    seen = set()
+    result = []
+    for msg in filtered:
+        key = _session_message_merge_key(msg)
+        if key not in seen:
+            seen.add(key)
+            result.append(msg)
+    return result
+```
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"HERMES-2026-DEDUP-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-1024"," — Comparison Using Incorrect Factors"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: merge_session_messages_append_only fails to deduplicate legacy state messages"}],["$","a",null,{"href":"https://github.com/nesquena/hermes-webui/issues/3346","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"github.com/nesquena/hermes-webui/issues/3346"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://github.com/nesquena/hermes-webui","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"hermes-webui"}],["$","span",null,{"className":"ml-1.5 text-[#a3a3a3] font-normal","children":["· ","12.4","k"]}]]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-01"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"session-merge"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"Python"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"*"}]]}],"$undefined"]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","api/models.py",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"api/models.py"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

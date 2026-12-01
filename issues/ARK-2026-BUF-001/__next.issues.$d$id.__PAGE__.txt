@@ -1,0 +1,138 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-BUF-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-787"," — Out-of-bounds Write"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: MemoryBufferWriter WriteByte/WriteBytes/AppendRange past-capacity OOB write returns true"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-18"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"static_core/libarkfile/file_writer.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026071807957"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","static_core/libarkfile/file_writer.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/libarkfile/file_writer.cpp"}],["$","span","static_core/libarkfile/file_writer.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/libarkfile/file_writer.h"}],["$","span","static_core/libarkbase/utils/span.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/libarkbase/utils/span.h"}],["$","span","assembler/assembly-emitter.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"assembler/assembly-emitter.cpp"}],"$L3"]}]]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","span","static_core/assembler/assembly-emitter.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/assembler/assembly-emitter.cpp"}]
+9:T113f,
+## Summary
+
+`MemoryBufferWriter::WriteByte` / `WriteBytes` / `AppendRange` compute the
+destination as `sp_.SubSpan(offset_, n)` with **no check** that
+`offset_ + n <= capacity`, then `memcpy_s`. Past-capacity writes return
+`true` and advance `offset_` past the buffer.
+
+On a 4-byte writer, a 5th `WriteByte` wrote one byte past the buffer and
+returned `true` with `offset_=5`. Under ASan: out-of-bounds **write**; plain
+release: silent `true`. Confirmed and fixed by developers
+(`DTS2026071807957`) — capacity gate on all three paths.
+
+## Vulnerable Code
+
+`static_core/libarkfile/file_writer.cpp`:
+
+```cpp
+bool MemoryBufferWriter::WriteByte(uint8_t byte)
+{
+    if (Unlikely(countChecksum_)) {
+        checksum_ = adler32(checksum_, &byte, 1U);
+    }
+    auto subSp = sp_.SubSpan(offset_, 1U);   // (A) no offset_ < sp_.Size()
+    if (memcpy_s(subSp.data(), subSp.size(), &byte, 1U) != 0) {  // (B)
+        return false;
+    }
+    offset_++;
+    return true;
+}
+```
+
+Two safety nets fail open:
+
+1. `Span::SubSpan` guards only with `ASSERT((position+length) <= size_)`
+   (`span.h`). Under `NDEBUG`, `ASSERT` is a no-op → out-of-range `SubSpan`
+   returns `Span(buf + offset_, n)` unchecked.
+2. Returned span has `size() == n` (requested count), so `memcpy_s`'s
+   `destMax` is `n`, not remaining capacity. With `srcSize == destMax == n`,
+   `memcpy_s` cannot detect the overflow.
+
+Identical missing gate on `WriteBytes` and `AppendRange`.
+
+## Trigger Conditions
+
+1. Caller constructs `MemoryBufferWriter` over a fixed-capacity buffer.
+2. Total writes exceed capacity (layout / write-accounting divergence).
+3. Past-capacity `Write*` returns `true`; `offset_` advances; OOB write
+   proceeds.
+
+Production callers size the buffer via the assembler's own layout, then write
+all items — capacity is not attacker-controlled.
+
+## Impact
+
+| Axis | Rating |
+|------|--------|
+| Impact when hit | High (OOB **write** past caller buffer) |
+| Likelihood | Low–Medium — capacity computed internally by assembler; needs layout / write-accounting divergence |
+| Prod symptom | **heap**-buffer-overflow (`new[]`), not the stack overflow of the minimal witness |
+| Path | `MemoryBufferWriter` WriteByte / WriteBytes / AppendRange |
+| Overall | **Medium** |
+
+Reachability:
+
+- Dynamic runtime `assembler/assembly-emitter.cpp` — `ComputeLayoutForRest()`
+  then `DeduplicateItems()` **after** size → accounting drift is a concrete
+  overflow vector.
+- Static runtime `static_core/assembler/assembly-emitter.cpp` —
+  `ComputeLayout()` then `items.Write(&writer)`.
+
+## Minimal Counterexample
+
+```
+uint8_t buf[4] = {};
+MemoryBufferWriter w(buf, 4);
+w.WriteByte(1); w.WriteByte(2); w.WriteByte(3); w.WriteByte(4);
+w.WriteByte(5);  // returns true, offset==5, writes 1 byte past buf
+```
+
+## How PBT Detected This
+
+`pbt-native/memory_buffer_writer_pbt_test` — real SUT
+`static_core/libarkfile/file_writer.cpp`:
+
+| Suite.Property | Result |
+|----------------|--------|
+| `FillExactCapacity` / `WriteBytesExactCapacity` / `SplitWritesCoverBuffer` | PASS |
+| `WritePastCapacityReturnsFalse` | **FAIL** (returns true, `offset` advances) |
+| `WriteBytesOverflowReturnsFalse` | **FAIL** (returns true, OOB) |
+| `FifthByteOnFourCapOOB` | **FAIL** (returns true, offset=5) |
+| `WriteBytesTooLargeFails` | **FAIL** (returns true; OOB) |
+| `ExactFillOk` | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build --target memory_buffer_writer_pbt_test -j$(nproc)
+pbt-native/build/memory_buffer_writer_pbt_test --gtest_filter='MemoryBufferWriter*'
+```
+
+ASan build confirms stack-buffer-overflow WRITE via `memcpy_s` → `WriteByte`.
+
+## Suggested Fix
+
+Capacity guard before `SubSpan` on all three paths; leave `offset_` unchanged
+on failure (as implemented):
+
+```cpp
+// HasCapacity(n): offset_ <= sp_.Size() && n <= sp_.Size() - offset_
+if (!HasCapacity(n)) {
+    return false;
+}
+```
+
+## References
+
+- Bug: `static_core/libarkfile/file_writer.cpp` / `.h` (`WriteByte`,
+  `WriteBytes`, `AppendRange`; fix adds `HasCapacity`)
+- `Span::SubSpan` release-`ASSERT` fail-open: `static_core/libarkbase/utils/span.h`
+- Callers: `assembler/assembly-emitter.cpp`,
+  `static_core/assembler/assembly-emitter.cpp`
+- Related theme: `span_subspan_pos_len_wrap` (SubSpan bounds fail-open under
+  NDEBUG)
+- PBT: `pbt-native/memory_buffer_writer_pbt_test.cpp`
+- Internal issue: `DTS2026071807957`
+4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

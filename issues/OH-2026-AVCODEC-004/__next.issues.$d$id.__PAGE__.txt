@@ -1,0 +1,129 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-AVCODEC-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GraphicPixelFmtToVideoPixelFmt maps YCRCB_P010 to NV12 (should be NV21)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_av_codec","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_av_codec"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-20"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/native/capi/avcodec/preprocessor_format_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082007640"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/native/capi/avcodec/preprocessor_format_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/capi/avcodec/preprocessor_format_utils.cpp"}],["$","span","frameworks/native/capi/avcodec/preprocessor_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/capi/avcodec/preprocessor_manager.cpp"}],["$","span","frameworks/native/capi/avcodec/preprocessor_encoder.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/capi/avcodec/preprocessor_encoder.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T12fc,
+## Summary
+
+`GraphicPixelFmtToVideoPixelFmt` (GraphicPixelFormat → VideoPixelFormat, used
+by the preprocessor) collapses both 10-bit P010 variants into a single `case`
+arm that hard-codes `NV12`. A `GRAPHIC_PIXEL_FMT_YCRCB_P010` buffer (CrCb
+order, i.e. NV21-order) is therefore reported as `NV12`. Copy-paste defect:
+the function's own 8-bit arms ten lines above split the pair correctly
+(`YCRCB_420_SP → NV21`), and the sibling forward map
+(`ConvertVideoPixelFormat2GraphicPixelFormat`) emits `YCRCB_P010` **only** for
+`NV21` + Main10 — so the unambiguous reverse is `NV21`. Effect: chroma
+channels (U/V) swap → red/blue-ish tint on 10-bit NV21/YCRCB surfaces, no hard
+failure. Confirmed and fixed by developers (`DTS2026082007640`).
+
+## Vulnerable Code
+
+`frameworks/native/capi/avcodec/preprocessor_format_utils.cpp` (~21–46):
+
+```cpp
+// 10-bit formats (HEVC Main10 profile)
+case GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_P010:
+case GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCRCB_P010:
+    outVideoFmt = VideoPixelFormat::NV12;  // "P010 maps to NV12 in codec context"
+    return true;
+```
+
+The comment erases the CrCb/CbCr distinction the sibling forward map preserves
+(`preprocessor.cpp:660–679`):
+
+```cpp
+case VideoPixelFormat::NV21:
+    return is10BitData ? GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCRCB_P010
+                       : GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCRCB_420_SP;
+// NV12 → YCBCR_P010 / YCBCR_420_SP
+```
+
+Round-trip proof of the bug: `NV21` → (forward) `YCRCB_P010` → (reverse)
+`NV12` ≠ `NV21`. Header contract states the function is the **reverse** of the
+forward map. In-file oracle: the 8-bit arms (`YCRCB_420_SP → NV21`) already
+implement the chroma-order invariant. Other P010 consumers
+(`cpu_image_processor.cpp`, `fast_kits_interface.cpp`) only do layout/row-bytes
+checks where chroma order is irrelevant — no contradiction.
+
+## Trigger Conditions
+
+1. Surface buffer reports `format = GRAPHIC_PIXEL_FMT_YCRCB_P010` (10-bit NV21
+   / HEVC Main10 CrCb).
+2. `FillStreamDescription` (`preprocessor_manager.cpp` ~706) or the encoder
+   input-format override (`preprocessor_encoder.cpp` ~954) calls the mapping.
+3. `VIDEO_PIXEL_FORMAT` is published as `NV12` while the buffer memory layout
+   is CrCb (NV21-order) 10-bit.
+
+8-bit `YCRCB_420_SP` is unaffected (its arm is correct).
+
+## Impact
+
+- Downstream consumers that trust `VIDEO_PIXEL_FORMAT` for chroma plane order
+  swap U/V on 10-bit NV21/YCRCB surfaces — wrong colors (red↔blue tint)
+  without a hard failure.
+- Encoder stream description mislabels the input format.
+- Medium: silent wrong result on the message/description path; no crash/OOB.
+
+## Minimal Counterexample
+
+| Input | Expected | Actual |
+|-------|----------|--------|
+| `GRAPHIC_PIXEL_FMT_YCRCB_P010` | `true`, `NV21` | `true`, `NV12` |
+| `GRAPHIC_PIXEL_FMT_YCBCR_P010` | `true`, `NV12` | OK |
+| `GRAPHIC_PIXEL_FMT_YCRCB_420_SP` (8-bit control) | `true`, `NV21` | OK |
+
+## How PBT Detected This
+
+`pbt-native/graphicpixelfmttovideopixelfmt_pbt_test` — links the REAL
+`preprocessor_format_utils.cpp` (not a model):
+
+| Test | Result |
+|-------|--------|
+| `DifferentialVsSiblingBackedSpec` | **FAIL** (shrunk `int: 6` = `YCRCB_P010`) |
+| `P010ChromaOrderMustRemainDistinct` | **FAIL** |
+| `YcrcbP010MustMapToNv21NotNv12` | **FAIL** (`NV12` vs `NV21`) |
+| Mapped/8-bit/determinism controls | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target graphicpixelfmttovideopixelfmt_pbt_test
+RC_PARAMS="max_success=1000" ./pbt-native/build/graphicpixelfmttovideopixelfmt_pbt_test \
+  --gtest_filter='*YcrcbP010*:*P010Chroma*:*DifferentialVsSibling*'
+```
+
+## Suggested Fix
+
+Split the P010 arms to mirror the 8-bit arms and the forward sibling:
+
+```diff
+         // 10-bit formats (HEVC Main10 profile)
+         case GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCBCR_P010:
+-        case GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCRCB_P010:
+             outVideoFmt = VideoPixelFormat::NV12;  // P010 maps to NV12 in codec context
+             return true;
++        case GraphicPixelFormat::GRAPHIC_PIXEL_FMT_YCRCB_P010:
++            outVideoFmt = VideoPixelFormat::NV21;  // mirror 8-bit YCRCB_420_SP → NV21
++            return true;
+```
+
+No caller changes. After fix: round-trip `NV21 → YCRCB_P010 → NV21` holds;
+all three failing properties flip to PASS.
+
+## References
+
+- Bug: `preprocessor_format_utils.cpp` (`GraphicPixelFmtToVideoPixelFmt`)
+- Forward sibling: `preprocessor.cpp`
+  (`ConvertVideoPixelFormat2GraphicPixelFormat` ~660)
+- Callers: `preprocessor_manager.cpp` (`FillStreamDescription` ~706),
+  `preprocessor_encoder.cpp` (~954)
+- Same class: OH-2026-PLAYER-003 (miscopied operand / wrong-base arithmetic)
+- PBT: `pbt-native/graphicpixelfmttovideopixelfmt_pbt_test.cpp`
+- Internal issue: `DTS2026082007640`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

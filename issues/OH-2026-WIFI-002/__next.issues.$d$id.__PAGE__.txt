@@ -1,0 +1,118 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tdf1,
+## Summary
+
+`StateMachineHandler::GetCurStateName` indexes `mStateVector[mStateVectorTopIndex]`
+with no bounds check. The ctor leaves the stack empty and `mStateVectorTopIndex = -1`,
+so the existing `curStateInfo == nullptr` / `return ""` path is never reached —
+`operator[](-1)` is UB / SEGV first.
+
+Same-file sibling `CallTreeStateExits` already guards `mStateVectorTopIndex >= 0`
+before indexing the same vector. Wrapper `StateMachine::GetCurStateName` returns
+`""` when there is no handler.
+
+Confirmed and fixed under `DTS2026073028465` (upstream !5516, `multilink状态机crash`).
+
+## Vulnerable Code
+
+`wifi/base/state_machine/src/state_machine.cpp` — `GetCurStateName` (~725):
+
+```cpp
+std::string StateMachineHandler::GetCurStateName()
+{
+    StateInfo *curStateInfo = mStateVector[mStateVectorTopIndex];  // -1 → OOB
+    if (curStateInfo == nullptr) {
+        LOGE("StateInfo is null.");
+        return "";
+    }
+    return curStateInfo->state->GetStateName();
+}
+```
+
+Ctor (`:307`): `mStateVectorTopIndex = -1`. `CallTreeStateExits` (`:694`):
+
+```cpp
+while ((mStateVectorTopIndex >= 0) &&
+       (mStateVector[mStateVectorTopIndex] != commonStateInfo)) {
+```
+
+## Trigger Conditions
+
+Any `GetCurStateName` before `StartStateMachine` (stack still empty):
+
+1. Fresh handler (ctor, never started).
+2. `BuildTreeComplete` without `SetFirstState`.
+3. Failed `InitRptManagerStates` (OOM) — `MakeRptManager` ignores `InitRptManager()`
+   and still `AddManager`; later `IsRptRunning` queries the empty stack.
+
+After a successful `Start`, the stack holds `IdleState` — that path is fine.
+Unready ≠ empty stack. Field crash was on the multilink state machine (!5516).
+
+## Impact
+
+- SEGV on `mStateVector[-1]` (fork probe, no ASan required).
+- `IsRptRunning` (`rpt_manager.cpp:74–77`) and self-cure name compares are
+  live callers; empty name should mean `false`, not crash.
+- High: real crash on an unready machine, confirmed by upstream as
+  `multilink状态机crash`.
+
+`ExecuteTreeStateMsg` (`:674`) still has the same unguarded index — not this DTS.
+
+## Minimal Counterexample
+
+```cpp
+StateMachine sm;
+StateMachineHandler h(&sm);
+h.GetCurStateName();  // SEGV, expected ""
+```
+
+## How PBT Detected This
+
+`pbt-native/getcurstatename_pbt_test.cpp` (real `state_machine.cpp`).
+`ProbeUnready` forks and maps a signal to `2`:
+
+| Property | Before | After !5516 |
+|----------|--------|-------------|
+| 7 well-formed (first/switch/leaf/…) | PASS | PASS |
+| `UnreadyHandlerReturnsEmpty` | **FAIL** (`2 == 0`) | PASS |
+| `RegressionUnreadyFreshReturnsEmpty` | **FAIL** (`2 == 0`) | PASS |
+
+## Suggested Fix
+
+Shipped in !5516 — same predicate as `CallTreeStateExits`:
+
+```cpp
+std::string StateMachineHandler::GetCurStateName()
+{
+    if (mStateVectorTopIndex < 0) {
+        return "";
+    }
+    StateInfo *curStateInfo = mStateVector[mStateVectorTopIndex];
+    if (curStateInfo == nullptr) {
+        LOGE("StateInfo is null.");
+        return "";
+    }
+    return curStateInfo->state != nullptr ? curStateInfo->state->GetStateName() : "";
+}
+```
+
+## References
+
+- Bug: `wifi/base/state_machine/src/state_machine.cpp` — `GetCurStateName` (~725)
+- Sibling (already guarded): `CallTreeStateExits` (~694)
+- Wrapper: `StateMachine::GetCurStateName` (~293)
+- Same hole (not this DTS): `ExecuteTreeStateMsg` (~674)
+- Callers: `rpt_manager.cpp:74–77` (`IsRptRunning`); self-cure name compares
+- PBT: `pbt-native/getcurstatename_pbt_test.cpp`
+- Upstream PR: [!5516](https://gitcode.com/openharmony/communication_wifi/pulls/5516)
+- Internal issue: `DTS2026073028465`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WIFI-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetCurStateName OOB-reads empty mStateVector — SEGV on mStateVector[-1]"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_wifi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_wifi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"wifi/base/state_machine/src/state_machine.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073028465"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","wifi/base/state_machine/src/state_machine.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/base/state_machine/src/state_machine.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

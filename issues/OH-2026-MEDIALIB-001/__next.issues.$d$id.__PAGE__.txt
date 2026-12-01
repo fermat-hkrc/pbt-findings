@@ -1,0 +1,133 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-MEDIALIB-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-191"," — Integer Underflow (Wrap or Wraparound)"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetFileIdStr returns bucket name on bucket-only URI (npos+1 wrap)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_media_library","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_media_library"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-24"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"common/utils/src/media_uri_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072454808"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","common/utils/src/media_uri_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"common/utils/src/media_uri_utils.cpp"}],["$","span","services/media_permission/src/media_permission_helper.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_permission/src/media_permission_helper.cpp"}],["$","span","services/media_assets_manager/src/media_assets_service.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_assets_manager/src/media_assets_service.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":"$L3"}],"$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T1163,
+## Summary
+
+`MediaUriUtils::GetFileIdStr` extracts the file-id segment with
+`tmp.substr(tmp.find_first_of('/') + 1)`. When the post-prefix remainder has
+**no** `/` (bucket-only URI `file://media/<bucket>`), `find_first_of` returns
+`npos`; `npos + 1` wraps to `0` in `size_t`, so `substr(0)` returns the whole
+remainder — the **bucket name** — instead of the error sentinel `"-1"`.
+
+Live callers then look up / query that string. Not crash/OOB; typical field
+outcome is **fail-closed miss** (no row for `FILE_ID = "Photo"`), not a grant
+of another asset’s rights. Confirmed and fixed by developers
+(`DTS2026072454808`).
+
+## Vulnerable Code
+
+`common/utils/src/media_uri_utils.cpp` — `GetFileIdStr` (~167):
+
+```cpp
+std::string tmp = uri.substr(URI_PREFIX_INNER.size());   // e.g. "Photo"
+tmp = tmp.substr(tmp.find_first_of('/') + 1);            // npos + 1 → 0
+std::string fileIdStr = tmp.substr(0, tmp.find_first_of('/')); // "Photo"
+if (fileIdStr.empty()) { return ERROR; }                 // not empty → returns "Photo"
+return fileIdStr;
+```
+
+Callers:
+
+- `media_permission_helper.cpp` — pushes result into photo/audio id vectors and
+  `FILE_ID` predicates **without** rejecting non-`"-1"` garbage.
+- `media_assets_service.cpp` (`CollectCheckedPhotoUris`) — treats only `empty`
+  / `"-1"` as format error; bucket string is accepted as a candidate id.
+
+Sibling already correct: `file://media/Photo/` → after slash, empty segment →
+`"-1"` via the empty check. Only the **missing** second slash is mishandled.
+
+Root cause: never tests `find` result `== npos` before `+ 1`.
+
+## Trigger Conditions
+
+1. Input URI is bucket-only (or truncated): `file://media/Photo` (no file-id
+   segment after bucket).
+2. `GetFileIdStr` wraps `npos + 1` → returns `"Photo"` instead of `"-1"`.
+3. Callers that special-case `"-1"` skip the format-error path and continue
+   with the bucket string as a file id.
+
+## Impact
+
+| Input | Today | After fix |
+|-------|--------|-----------|
+| `file://media/Photo/123/…` | `"123"` | unchanged |
+| `file://media/Photo/` | `"-1"` | unchanged |
+| `file://media/Photo` | **`"Photo"`** | `"-1"` |
+
+- **Permission helper:** id vector / `FILE_ID IN (...)` gets `"Photo"`. DB
+  usually has no such file id → permission check **misses** (deny / false),
+  not a silent grant of another user’s asset.
+- **Assets service:** does **not** classify as `URI_FORMAT_ERROR` (only
+  `"-1"` / empty); continues with bogus id → `FILE_NOT_EXIST`-style path.
+- Well-formed `…/<bucket>/<fileId>/…` paths unaffected.
+- How often clients send bare `file://media/Photo` is unproven — treat as
+  malformed/truncated input. Not crash, OOB, or privilege escalation on the
+  traced paths.
+- Medium: silent wrong id / fail-closed miss on live callers.
+
+## Minimal Counterexample
+
+```
+GetFileIdStr("file://media/Photo")  →  "Photo"   // bug
+Expected                            →  "-1"
+
+// size_t: find_first_of('/') == npos; npos + 1 == 0; substr(0) == "Photo"
+```
+
+Same for `file://media/Audio`, `file://media/<any single segment>`.
+
+## How PBT Detected This
+
+`pbt-native/media_uri_utils_get_file_id_str_pbt_test`:
+
+| Test | Result |
+|------|--------|
+| `BucketOnlyUriHasNoFileId` | **FAIL** (`"Photo"` vs `"-1"`) |
+| Wrong prefix / empty segment / well-formed round-trip | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target media_uri_utils_get_file_id_str_pbt_test
+./pbt-native/build/media_uri_utils_get_file_id_str_pbt_test \
+  --gtest_filter='GetFileIdStrPbt_BugDocs.BucketOnlyUriHasNoFileId'
+```
+
+## Suggested Fix
+
+```cpp
+std::string tmp = uri.substr(URI_PREFIX_INNER.size());
+size_t slash = tmp.find_first_of('/');
+if (slash == std::string::npos) {
+    MEDIA_ERR_LOG("uri has no file id segment");
+    return ERROR;
+}
+tmp = tmp.substr(slash + 1);
+std::string fileIdStr = tmp.substr(0, tmp.find_first_of('/'));
+if (fileIdStr.empty()) {
+    MEDIA_ERR_LOG("fileId is empty");
+    return ERROR;
+}
+return fileIdStr;
+```
+
+After fix: `BucketOnlyUriHasNoFileId` → PASS; existing empty-segment /
+round-trip props stay PASS.
+
+## References
+
+- Bug: `common/utils/src/media_uri_utils.cpp` (`GetFileIdStr`)
+- Callers: `media_permission_helper.cpp`; `media_assets_service.cpp`
+  (`CollectCheckedPhotoUris`)
+- Distinct from `CheckIsCloudFile` assign-vs-eq
+- PBT: `pbt-native/media_uri_utils_get_file_id_str_pbt_test.cpp`
+- Internal issue: `DTS2026072454808`
+3:["$","$L7",null,{"content":"$8"}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

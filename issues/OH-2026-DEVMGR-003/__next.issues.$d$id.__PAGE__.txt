@@ -1,0 +1,60 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+8:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+a:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+b:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-DEVMGR-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-193"," — Off-by-One Error"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"GeneratePinCode off-by-one loop condition returns short PIN ~16% of the time, causing intermittent pairing failure"}],["$","a",null,{"href":"https://gitcode.com/openharmony/distributedhardware_device_manager/issues/2440","target":"_blank","rel":"noopener noreferrer","className":"inline-flex items-center gap-2 mb-4 px-4 py-2.5 bg-blue-600/20 border border-blue-500/40 rounded-lg text-blue-300 hover:bg-blue-600/30 hover:text-blue-200 transition-colors","children":[["$","svg",null,{"className":"w-4 h-4","fill":"none","stroke":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":2,"d":"M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"}]}],["$","span",null,{"className":"text-sm font-medium","children":"View Upstream Issue"}],["$","span",null,{"className":"text-xs text-blue-400/70","children":"gitcode.com/openharmony/distributedhardware_device_manager/issues/2440"}]]}],["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/distributedhardware_device_manager","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"distributedhardware_device_manager"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-05-19"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"dm_random"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"5.0+"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026052974442"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],"$L3"]}]]}],"$L4","$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+3:["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/src/dm_random.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/src/dm_random.cpp"}]]}]
+9:T808,
+## Summary
+
+`GeneratePinCode(pinLength)` in `utils/src/dm_random.cpp:101` returns `pinLength - 1` characters approximately 1/pinLength of the time (~16% for 6-digit PINs). This causes device pairing to fail intermittently with no clear error.
+
+## Vulnerable Code
+
+```cpp
+// utils/src/dm_random.cpp:101
+// left_digit_count = pinLength - 1
+while (pinCode.length() < left_digit_count) {   // '<' allows exact-length exit
+```
+
+When `std::to_string(gen())` appends a sum that brings the total to exactly `pinLength - 1`, the loop exits one iteration early. `substr(0, pinLength)` on a shorter string silently returns fewer characters.
+
+### Example (pinLength=6)
+
+```
+Initial:  GenRandInt(1,9) = "3"           → length 1
+Iter 1:   gen() = "7254"                  → length 5
+Check:    5 < 5? FALSE → exit             ← too early
+Result:   substr(0, 6) on 5-char string → "37254"  ← 5 chars, not 6
+```
+
+Downstream validation rejects this: `"37254".length() < DM_MIN_PINCODE_SIZE (6)` → pairing fails.
+
+## Trigger Conditions
+
+1. `GeneratePinCode` is called with `pinLength` (typically 6)
+2. Random generation produces a sum that brings `pinCode.length()` to exactly `left_digit_count` (`pinLength - 1`)
+3. Loop condition `pinCode.length() < left_digit_count` evaluates false, exits early
+4. `substr(0, pinLength)` on the shorter string returns a PIN with fewer characters
+5. Downstream check rejects the short PIN → device pairing fails
+
+## Impact
+
+- **Intermittent pairing failure**: ~16% of 6-digit PIN generations produce a short PIN, causing device pairing to fail
+- **No clear error**: The short PIN is silently generated; the failure manifests downstream, making diagnosis difficult
+- **Affected callers**: `ExportAuthInfo` and any code path calling `GeneratePinCode`
+
+## Suggested Fix
+
+```diff
+- while (pinCode.length() < left_digit_count) {
++ while (pinCode.length() <= left_digit_count) {
+```
+
+`substr(0, pinLength)` already bounds the result, so overshooting is harmless. The `<=` condition ensures the loop always runs enough iterations.4:["$","div",null,{"className":"mb-8","children":["$","$L8",null,{"content":"$9"}]}]
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$La",null,{"children":["$","$b",null,{"name":"Next.MetadataOutlet","children":"$@c"}]}]
+c:null

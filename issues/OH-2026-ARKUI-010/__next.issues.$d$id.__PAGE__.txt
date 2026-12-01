@@ -1,0 +1,127 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T112f,
+## Summary
+
+`GridScrollWithOptionsLayoutAlgorithm::CalculateStartCachedCountByIrregular`
+returns how many items to preload **above** the viewport under the documented
+**full-line model**: regulars pack `crossCount` per line between irregulars;
+each irregular is one whole line; the walk anchors on a line boundary.
+
+When the last regular line under the anchor is **partial**
+(`diff % crossCount != 0`), that window’s item count is
+`rem + (budget - 1) * crossCount`, not `budget * crossCount`.
+
+The first branch always returns `budget * crossCount` as soon as
+`diff >= budget * crossCount` — it never subtracts the leftover on the line
+immediately above the irregular (or above `childrenCount` on bottom
+overscroll). Cache/preload above the viewport can request up to
+`crossCount - 1` extra items. Extra work, not data loss or crash.
+
+**Confirmed and fixed** under `DTS2609150153371` (upstream `354381fc6d7` "fix FindEndId and calculateCacheStart bug").
+
+## Vulnerable Code
+
+`grid_scroll_with_options_layout_algorithm.cpp` (~418–423):
+
+```cpp
+        int32_t budget = cachedCount - lineCount;
+        if (diff >= budget * crossCount) {
+            return budget * crossCount + sum;  // ignores partial last line
+        }
+```
+
+`diff` is regulars between the previous irregular and the anchor.
+`diff >= budget * C` only means “enough items to fill `budget` **full** lines.”
+Walking `budget` lines back from a line-boundary irregular starts with the
+**last** regular line of that gap. If `diff % C != 0`, that last line has
+`rem` items.
+
+## Trigger Conditions
+
+All of:
+
+1. Matrix miss at `startMainLineIndex_ - cachedCount` (irregular walk path).
+2. No `getSizeByIndex`; anchor past the first irregular.
+3. Regular gap immediately below the anchor has `diff % crossCount != 0`
+   (partial last regular line).
+
+Typical: irregular **line-first** start, or **bottom overscroll** after a
+partial last content line (`GetEffectiveStartIndex() == childrenCount`).
+
+Non-triggering: empty `irregularIndexes`, matrix hit, `getSizeByIndex` set,
+`effectiveStart <= firstIrregular`, or `diff % C == 0`.
+
+## Impact
+
+| Setup | Expected (full-line model) | Actual |
+|-------|----------------------------|--------|
+| `C=3`, `cachedCount=2`, start irreg `22`, irreg `{0,2,22}` | lines `{18,19,20}`+`{21}` = **4** | **6** |
+| `C=2`, `cachedCount=2`, `children=6`, bottom overscroll, irreg `{0}` | `{3,4}`+`{5}` = **3** | **4** |
+
+Medium: up to `crossCount-1` extra preload items above the viewport. No crash
+or data corruption.
+
+## Minimal Counterexample
+
+```cpp
+// C=3, cachedCount=2, children=25, startIndex_=22 (irregular), empty matrix
+// irregularIndexes = {0, 2, 22}
+CalculateStartCachedCount(options, 2);
+// Expected: 4   Actual: 6
+
+// C=2, cachedCount=2, children=6, bottom overscroll
+// irregularIndexes = {0}
+CalculateStartCachedCount(options, 2);
+// Expected: 3   Actual: 4
+```
+
+## How PBT Detected This
+
+Harness: `test/pbt/core/pattern/grid/grid_calculate_start_cached_count_pbt_test.cpp`.
+Oracle: full-line model item count of the `cachedCount` lines above the
+effective start (`FullLineStartCache`).
+
+| Property | Result |
+|----------|--------|
+| `FullLineModelAgreement` | **FAIL** (partial last regular line) |
+| `BottomOverscrollLastLines` | **FAIL** |
+| `…regression_irregular_start_partial_last_line` | **FAIL** (got 6, want 4) |
+| `…regression_bottom_overscroll_partial_last_line` | **FAIL** (got 4, want 3) |
+
+Existing UTs (`CalculateStartCachedCount001-006`) never enter this branch with
+a partial last regular line.
+
+## Suggested Fix
+
+```diff
+         if (diff >= budget * crossCount) {
+-            return budget * crossCount + sum;
++            int32_t rem = diff % crossCount;
++            if (rem == 0) {
++                return budget * crossCount + sum;
++            }
++            return rem + (budget - 1) * crossCount + sum;
+         }
+```
+
+Exact multiples stay `budget * C`. Host PBT with this patch: full suite
+**14/14 PASS**. `CalculateEndCachedCountByIrregular` unchanged.
+
+## References
+
+- Bug: `grid_scroll_with_options_layout_algorithm.cpp` —
+  `CalculateStartCachedCount` / `CalculateStartCachedCountByIrregular`
+- `GetEffectiveStartIndex`: `grid_layout_info.h:388-396`
+- Existing UTs (miss path): `grid_pattern_testthree_ng.cpp:1021-1123`
+- Harness: `test/pbt/core/pattern/grid/grid_calculate_start_cached_count_pbt_test.cpp`
+- Internal issue: `DTS2609150153371`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-ARKUI-010"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: CalculateStartCachedCount overcounts when the last regular line is partial"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_ace_engine","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_ace_engine"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-09-15"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2609150153371"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_scroll/grid_scroll_with_options_layout_algorithm.cpp"}],["$","span","frameworks/core/components_ng/pattern/grid/grid_layout_info.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.h"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

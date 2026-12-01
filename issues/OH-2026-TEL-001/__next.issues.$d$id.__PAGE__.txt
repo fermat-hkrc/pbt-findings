@@ -1,0 +1,105 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Te06,
+## Summary
+
+`Asn1Utils::BytesToInt` guards its window with `(offset + length) > src.size()`
+— adding two `uint32_t`s. `UINT32_MAX + 1` wraps to `0`, the check passes,
+and `src.begin() + offset` is constructed far past `end()` → **SIGSEGV** on a
+public API (exported `asn1_utils.h:41`) instead of returning `false`.
+Same-family sibling `Asn1Decoder` ctor (`asn1_decoder.cpp:29`) already does
+the non-wrapping form `offset > (UINT32_MAX - decodeLen)` before adding.
+Confirmed and fixed by developers (`DTS2026082564627`).
+
+## Vulnerable Code
+
+`utils/codec/src/asn1_utils.cpp` (159–169):
+
+```cpp
+if (length > HEX_STR_MAX_LENGTH || (offset + length) > src.size()) {
+    return false;
+}
+std::vector<uint8_t> subByteStream(src.begin() + offset, src.begin() + offset + length);
+```
+
+`HEX_STR_MAX_LENGTH` (4) does not stop a wrapping sum: `offset=UINT32_MAX`,
+`length=1` → sum `0`, `0 > src.size()` false → OOB iterator.
+
+Callers: ASN.1 decoder tag/len (`asn1_decoder.cpp:75,102`, `false` →
+`nullptr`) and `Asn1Node` integer/bits (`asn1_node.cpp:291,331`); decoder
+callers treat `false` as parse failure, so `false` is the contract for an
+unreadable window.
+
+## Trigger Conditions
+
+1. `BytesToInt(src, offset, length, out)` called with `offset + length`
+   wrapping `uint32_t` (e.g. `offset == UINT32_MAX`, `length >= 1`).
+2. Wrapped sum ≤ `src.size()` passes the guard.
+3. `src.begin() + offset` is OOB → SIGSEGV (exit 139).
+
+Honest limit: well-formed decoder walks keep `offset` in-buffer; the hole is
+the API check itself, not a proven field PDU carrying `UINT32_MAX`.
+
+## Impact
+
+- Public API crash (SIGSEGV) instead of a clean `false` on a wrapping window.
+- High: crash of the hosting process on an exported utility path; not a wrong
+  integer on a valid window.
+
+| Witness | Input | Expected | Actual |
+|---|---|---|---|
+| wrap | `src={1,2}`, `offset=UINT32_MAX`, `length=1` | `false` | **SIGSEGV** |
+| in-range | `offset=0`, `length=2` | `true` | `true` |
+| plain OOB | `offset=3`, `length=1`, size 2 | `false` | `false` |
+
+## How PBT Detected This
+
+`pbt-native/bytes_to_int_pbt_test` — links the REAL `asn1_utils.cpp` (not a
+model). Oracle: 64-bit `offset + length` vs `src.size()`.
+
+| Property | Result |
+|---------|--------|
+| `IntToBytesThenBytesToIntRecovers` / `AgreesWithIndependentBigEndian` | PASS |
+| `RejectsUnreadableWindow` (non-wrap OOB / `length>4`) | PASS |
+| `OffsetPlusLengthOverflowRejects` | **FAIL** (SIGSEGV, exit 139) |
+| `EmptyWindowDecodesToZero` / embedded window | PASS |
+
+```bash
+cmake -B pbt-native/build pbt-native
+cmake --build pbt-native/build -j --target bytes_to_int_pbt_test
+./pbt-native/build/bytes_to_int_pbt_test --gtest_filter='*OffsetPlusLengthOverflow*'
+```
+
+## Suggested Fix
+
+Subtract, don't add — same shape as `asn1_decoder.cpp:29`:
+
+```diff
+-    if (length > HEX_STR_MAX_LENGTH || (offset + length) > src.size()) {
++    if (length > HEX_STR_MAX_LENGTH || offset > src.size() ||
++        length > src.size() - offset) {
+         TELEPHONY_LOGE("length(%{public}d) or offset(%{public}d) is invalid.", length, offset);
+         return false;
+     }
+```
+
+After fix: `offset=UINT32_MAX, length=1` → `false`, no OOB; in-range /
+`length>4` / plain-OOB behavior unchanged.
+
+## References
+
+- Bug: `utils/codec/src/asn1_utils.cpp:161`
+- Header (public): `utils/codec/include/asn1_utils.h:41`
+- Sibling non-wrapping check: `utils/codec/src/asn1_decoder.cpp:29`
+- Callers: `asn1_decoder.cpp:75,102`; `asn1_node.cpp:291,331`
+- PBT: `pbt-native/bytes_to_int_pbt_test.cpp`
+- Internal issue: `DTS2026082564627` (fixed in internal system)
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-TEL-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-190"," — Integer Overflow or Wraparound"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Asn1Utils::BytesToInt segfaults when offset+length wraps uint32"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/telephony_core_service","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"telephony_core_service"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-25"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/codec/src/asn1_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082564627"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/codec/src/asn1_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/src/asn1_utils.cpp"}],["$","span","utils/codec/include/asn1_utils.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/include/asn1_utils.h"}],["$","span","utils/codec/src/asn1_decoder.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/codec/src/asn1_decoder.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,147 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-ARKUI-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Matrix4::SetEntry uses opposite storage order from Get/Set, breaking off-diagonal round-trips"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_ace_engine","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_ace_engine"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-24"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/base/geometry/matrix4.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026062427183"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/base/geometry/matrix4.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/base/geometry/matrix4.cpp"}],["$","span","frameworks/base/geometry/matrix4.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/base/geometry/matrix4.h"}],["$","span","test/unittest/base/matrix4_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"test/unittest/base/matrix4_test.cpp"}],["$","span","pbt-native/matrix4_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/matrix4_pbt_test.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T12c8,
+## Summary
+
+`Matrix4::SetEntry(row, col, value)` writes to `matrix4x4_[row][col]`, but `Matrix4::Get(row, col)` and `Matrix4::Set(row, col, value)` read/write `matrix4x4_[col][row]`. Off-diagonal writes therefore do not round-trip: a value written to logical cell `(1, 0)` is read back from the transposed slot `(0, 1)` instead of the same logical cell.
+
+Fix landed in PR: `https://gitcode.com/openharmony/arkui_ace_engine/pull/86313`.
+
+## Contract
+
+From `frameworks/base/geometry/matrix4.h`:
+
+```cpp
+// line 68
+void SetEntry(int32_t row, int32_t col, double value);
+
+// line 86
+inline double Get(int32_t row, int32_t col) const
+{
+    ACE_DCHECK((unsigned)row < DIMENSION);
+    ACE_DCHECK((unsigned)col < DIMENSION);
+    return matrix4x4_[col][row];
+}
+
+// line 92
+inline void Set(int32_t row, int32_t col, double value)
+{
+    ACE_DCHECK((unsigned)row < DIMENSION);
+    ACE_DCHECK((unsigned)col < DIMENSION);
+    matrix4x4_[col][row] = value;
+}
+```
+
+Required behavior: after setting a valid logical cell `(row, col)`, reading the same logical cell with `Get(row, col)` must return the written value. `SetEntry` is part of the same logical-cell API as `Get`/`Set`, so it must use the same storage order.
+
+## Vulnerable Code
+
+```cpp
+void Matrix4::SetEntry(int32_t row, int32_t col, double value)
+{
+    if ((row < 0 || row >= DIMENSION) || (col < 0 || col >= DIMENSION)) {
+        return;
+    }
+    matrix4x4_[row][col] = value;   // BUG: opposite storage order from Get/Set
+}
+```
+
+## Root Cause
+
+`SetEntry` indexes storage as `[row][col]`, while `Get` and `Set` index storage as `[col][row]`. The two storage orders agree only on the diagonal (`row == col`), so off-diagonal `SetEntry` writes land in the transposed slot. The sole production caller is `Matrix4N::operator*`, which builds its result via `SetEntry(i, j, value)` and therefore produces a transposed result for off-diagonal cells.
+
+## Minimal Counterexample
+
+```cpp
+Matrix4 matrix = Matrix4::CreateIdentity();
+matrix.SetEntry(1, 0, -50);
+double value = matrix.Get(1, 0);
+
+// Expected: -50
+// Actual:   0   (the -50 was written to matrix4x4_[0][1], read back from matrix4x4_[0][1] == 0)
+```
+
+## When the Bug Triggers
+
+- **Does not trigger** for diagonal writes: `SetEntry(0, 0, v); Get(0, 0)` returns `v`, because `[row][col] == [col][row]` on the diagonal.
+- **Triggers** for any off-diagonal round-trip: `SetEntry(row, col, v); Get(row, col)` returns the value of the transposed slot whenever `row != col` and the two slots differ.
+- **Triggers** in `Matrix4N::operator*`, which constructs its result matrix through `SetEntry`.
+
+## Existing Oracle in Unit Tests
+
+`test/unittest/base/matrix4_test.cpp:148-149`:
+
+```cpp
+matrix4Obj1.SetEntry(VALID_ROW0, VALID_COL0, DEFAULT_DOUBLE2);
+EXPECT_DOUBLE_EQ(matrix4Obj1.Get(VALID_ROW0, VALID_COL0), DEFAULT_DOUBLE2);
+```
+
+This oracle only checks the diagonal `(0, 0)`, so it cannot distinguish `matrix4x4_[row][col]` from `matrix4x4_[col][row]`. Diagonal cells map to the same slot under both storage orders, so the bug is invisible to it.
+
+## Why Existing Tests Missed It
+
+The only round-trip oracle in the suite used the diagonal cell `(0, 0)`. Off-diagonal `SetEntry`/`Get` pairs were never exercised, so the storage-order mismatch had no example that could fail.
+
+## How PBT Detected It
+
+The PBT property in `pbt-native/matrix4_pbt_test.cpp:289-296` encoded the logical-cell contract directly and let RapidCheck generate arbitrary `(row, col, value)` triples:
+
+```cpp
+Matrix4 matrix = Matrix4::CreateIdentity();
+matrix.SetEntry(row, col, value);
+RC_ASSERT(Near(matrix.Get(row, col), value));
+```
+
+The failing case shrank to the minimal counterexample:
+
+```text
+row = 1
+col = 0
+value = -50
+```
+
+## Impact
+
+- Silent wrong matrix cell update in `Matrix4N::operator*` (the sole production caller)
+- Off-diagonal results transposed, no crash and no NAPI exposure at the `SetEntry` boundary
+- Diagonal paths unaffected, so the bug is easy to miss
+
+## Suggested Fix
+
+Make `SetEntry` use the same storage order as `Get` and `Set`:
+
+```cpp
+void Matrix4::SetEntry(int32_t row, int32_t col, double value)
+{
+    if ((row < 0 || row >= DIMENSION) || (col < 0 || col >= DIMENSION)) {
+        return;
+    }
+    matrix4x4_[col][row] = value;
+}
+```
+
+## Verification
+
+Confirmed by:
+- explicit `Get`/`Set` contract in `matrix4.h`
+- the diagonal-only round-trip oracle that masked the bug
+- PBT counterexample at `row=1, col=0, value=-50`
+- upstream fix in PR `86313`
+
+## References
+
+- Contract: `frameworks/base/geometry/matrix4.h:68`, `matrix4.h:86-96`
+- Bug: `frameworks/base/geometry/matrix4.cpp:222-227` (`Matrix4::SetEntry`)
+- Existing oracle: `test/unittest/base/matrix4_test.cpp:148-149`
+- PBT test: `pbt-native/matrix4_pbt_test.cpp:289-296`
+- Fix PR: `https://gitcode.com/openharmony/arkui_ace_engine/pull/86313`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

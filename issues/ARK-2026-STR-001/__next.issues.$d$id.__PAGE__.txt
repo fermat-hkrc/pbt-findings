@@ -1,0 +1,112 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Te4a,
+## Summary
+
+`RemoveSlashFromBothEnds` strips leading/trailing `/` delimiters for JS-
+regex-style `/pattern/` reserved lists. The guard `!empty() && front=='/' &&
+back=='/'` passes for a single `"/"` (front and back are the same character),
+so `erase()` empties the string and `pop_back()` runs on **empty** — UB.
+libstdc++ often underflows `size()` to ~7.2e16, corrupting the string state.
+The guard should require `size() >= 2` for a true delimiter pair. Not High:
+panda_guard tooling path, not device runtime; reserved-list entry must be
+exactly `"/"`. Confirmed and fixed by developers (`DTS2026073112258`).
+
+## Vulnerable Code
+
+`panda_guard/util/string_util.cpp` — `RemoveSlashFromBothEnds` (~159):
+
+```cpp
+void RemoveSlashFromBothEnds(std::string &str)
+{
+    // BUG: single "/" passes front==back=='; erase empties → pop_back UB
+    if (!str.empty() && str.front() == '/' && str.back() == '/') {
+        str.erase(str.begin());
+        str.pop_back();  // UB on "/"
+    }
+}
+```
+
+For `s == "/"`: `front() == back() == '/'` is true (same char). Both calls
+run on one character.
+
+Callers: `guard_options.cpp` — strip `/…/` delimiters on
+`universalReservedList` / `universalReservedFileNames` (~83, ~110).
+
+## Trigger Conditions
+
+1. Reserved list contains exactly a single `"/"` entry.
+2. `RemoveSlashFromBothEnds` runs to strip JS-regex delimiters.
+3. Guard passes (same char is both front and back).
+4. `erase()` makes string empty; `pop_back()` triggers UB.
+
+Normal `/pattern/` strings have `size() >= 2` and are unaffected.
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| Reserved list contains exactly `"/"` | UB at strip; `size()` underflows to ~7.2e16; corrupted string state |
+| Normal `/pattern/` strings | Unaffected |
+| Downstream use of corrupted string | Possible SIGSEGV / OOB read if iterated or sized |
+
+- Medium: real UB, but panda_guard tooling path + uncommon `"/"` token.
+- Honest limits: not “all apps leak env on device”; this is obfuscation config.
+
+## Minimal Counterexample
+
+| Input | Expected size/content | Actual (libstdc++ release) |
+|-------|----------------------|----------------------------|
+| `"/"` | size 1, `"/"` (no-op) | size **72057594037927935**; data corrupted |
+| `"//"` | `""` | OK |
+| `"/a/"` | `"a"` | OK |
+| `"a"` / `"/a"` / `"a/"` | unchanged | OK |
+
+## How PBT Detected This
+
+`pbt-native/remove_slash_pbt_test.cpp`:
+
+| Check | Result |
+|-------|--------|
+| `RemoveSlash_BugDocs.SingleSlashMustNotCorruptSize` — `"/"` size invariant | **FAIL** (`size() != 1`) |
+| DocSpec / differential (non-`"/"` cases) | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target remove_slash_pbt_test
+./pbt-native/build/remove_slash_pbt_test --gtest_filter='*SingleSlash*'
+```
+
+## Suggested Fix
+
+Require `size() >= 2` for a true delimiter pair:
+
+```diff
+ void RemoveSlashFromBothEnds(std::string &str)
+ {
+-    if (!str.empty() && str.front() == '/' && str.back() == '/') {
++    if (str.size() >= 2U && str.front() == REGEX_DELIMITER && str.back() == REGEX_DELIMITER) {
+         str.erase(str.begin());
+         str.pop_back();
+     }
+ }
+```
+
+Where `REGEX_DELIMITER = '/'` and `constexpr size_t SLASH_PAIR_LEN = 2U`. After
+fix: `"/"` is a no-op (size stays 1); `"//"` / `/a/` stripped correctly.
+
+## References
+
+- Bug: `string_util.cpp` (`RemoveSlashFromBothEnds` insufficient guard)
+- Callers: `guard_options.cpp` (`universalReservedList` / `universalReservedFileNames`)
+- Header contract: strip JS-regex `/…/` delimiters — requires **two** positions
+- PBT: `pbt-native/remove_slash_pbt_test.cpp`
+- Internal issue: `DTS2026073112258`0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-STR-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-680"," — Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: RemoveSlashFromBothEnds(\"/\")\" → empty pop_back() (UB / corrupt size)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-31"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"panda_guard/util/string_util.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073112258"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","panda_guard/util/string_util.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"panda_guard/util/string_util.cpp"}],["$","span","panda_guard/util/guard_options.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"panda_guard/util/guard_options.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

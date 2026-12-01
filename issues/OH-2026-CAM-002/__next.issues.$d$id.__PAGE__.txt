@@ -1,0 +1,108 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T188c,
+## Summary
+
+`MultiBeautyType::SwitchBeautyValToDataShareVal` interpolates a beauty value across a discrete ability range using `range.size() - 1` as an integer divisor. When the ability range contains exactly **one** element (`range.size() == 1`), the divisor is `0`, causing integer division by zero → **SIGFPE** / process abort on x86 (undefined behavior generally). The single-element case is reachable: nothing upstream requires `|range| >= 2` before interpolation runs.
+
+## Vulnerable Code
+
+`services/camera_service/src/hcapture_session.cpp` (~257) — `SwitchBeautyValToDataShareVal`:
+
+```cpp
+valbasePlaceDiff = std::distance(range.begin(), it) * (PER_BEAUTY_VAL_NUM - 1) /
+    static_cast<int32_t>(range.size() - 1) - valbasePlaceOld;
+```
+
+When `range.size() == 1`, `static_cast<int32_t>(range.size() - 1)` evaluates to `0`. `std::find` succeeds for the sole element, so the division executes unconditionally — there is no `range.size() <= 1` guard.
+
+## When the Bug Triggers
+
+A single-element ability range can occur and is sufficient to hit the divide-by-zero once `beautyVal` matches the sole ability entry. The defect is **not** blocked upstream:
+
+| Layer | Prevents `range.size() == 1` from reaching the divide? |
+|-------|--------------------------------------------------------|
+| `GetBeautyRangeByType` | **No** — copies every `item.count` entry; `count == 1` → `range` has one element. |
+| `CaptureSession::GetSupportedBeautyRange` | **No** — exposes that one-element vector to apps when `count == 1`. |
+| `SetBeautyValueByType` (persist) | **No** — if `beautyVal` is that single level, call proceeds to `SwitchBeautyValToDataShareVal` (~1277). |
+| `UpdateBeauty` | **No** — type check only; no minimum range size. |
+| `SwitchBeautyValToDataShareVal` | **Bug here** — divides by `range.size() - 1` with no `range.size() <= 1` guard. |
+
+Multi-step sliders are common in shipping HALs, so `item.count == 1` is likely rare in the field — that affects how often the bug fires, not whether the code allows the trigger. The reverse mapper `SwitchDataShareValToBeautyVal` already supports `|range| == 1` without dividing (uses `range.size() - 1` as a *multiplier*), which shows single-element ability metadata is intentional in this feature.
+
+## Minimal Counterexample
+
+| Field | Value |
+|-------|-------|
+| type | `SKIN_SMOOTH` (`kTypeMin`) |
+| `range` | `{3}` (size 1) |
+| `beautyVal` | `3` (in range) |
+| Result | **SIGFPE** / process abort (not a return code) |
+
+```cpp
+std::vector<int32_t> range = {3};   // ability advertises exactly one level
+// SwitchBeautyValToDataShareVal(device, type, /*beautyVal=*/3, range, ...)
+//   std::find(range, 3) succeeds → division by range.size() - 1 == 0 → SIGFPE
+```
+
+## How PBT Detected This
+
+A RapidCheck property (`SwitchBeautyValPbt.SingleElementRangeMustNotCrash`) encoded the negative/safety contract: for a supported beauty type and a device whose ability range contains exactly one value, calling `SwitchBeautyValToDataShareVal` must not throw and must return `CAMERA_OK` or `CAMERA_INVALID_ARG` — never crash. RapidCheck shrank the input to `type=SKIN_SMOOTH`, `range={3}`, `beautyVal=3`. A complementary `EXPECT_DEATH` death test documents the current crash.
+
+```cpp
+RC_GTEST_PROP(SwitchBeautyValPbt, SingleElementRangeMustNotCrash,
+    (const BeautyType& type, const std::vector<int32_t>& range, int32_t beautyVal))
+{
+    if (range.size() != 1 || range[0] != beautyVal) RC_DISCARD();   // target the one-element case
+    int32_t rc = SwitchBeautyValToDataShareVal(device, type, beautyVal, range, ...);
+    RC_ASSERT(rc == CAMERA_OK || rc == CAMERA_INVALID_ARG);   // must not crash
+}
+```
+
+## Impact
+
+The bug lives in the capture-session beauty path. When triggered it aborts the process via SIGFPE (x86); on platforms that do not trap divide-by-zero it is undefined behavior with no observable guarantee. Likelihood is low–moderate: many HALs ship 2+ beauty steps, but a single advertised beauty level is valid metadata the framework exposes via `GetSupportedBeautyRange`, so the path is reachable rather than hypothetical.
+
+## Suggested Fix
+
+Before using `range.size() - 1` as a divisor, treat `|range| <= 1` as a **fixed point** — no interpolation between discrete ability levels. Set `valbasePlaceDiff = 0` and continue with the existing clamp/update of `shareVal`. This mirrors the reverse mapper, which already uses `range.size() - 1` as a multiplier (safe when size is 1).
+
+```diff
+### services/camera_service/src/hcapture_session.cpp
+@@ -252,8 +252,14 @@ static int32_t SwitchBeautyValToDataShareVal(const sptr<HCameraDevice>& device,
+     if (it == range.end()) {
+         MEDIA_ERR_LOG("SwitchBeautyValToDataShareVal failed, beautyVal:%{public}d not support", beautyVal);
+         return CAMERA_INVALID_ARG;
+     }
+-    valbasePlaceDiff = std::distance(range.begin(), it) * (PER_BEAUTY_VAL_NUM - 1) /
+-        static_cast<int32_t>(range.size() - 1) - valbasePlaceOld;
++    if (range.size() <= 1) {
++        valbasePlaceDiff = 0;
++    } else {
++        valbasePlaceDiff = std::distance(range.begin(), it) * (PER_BEAUTY_VAL_NUM - 1) /
++            static_cast<int32_t>(range.size() - 1) - valbasePlaceOld;
++    }
+     valbasePlaceDiff = std::clamp(valbasePlaceDiff, -PER_BEAUTY_VAL_NUM + 1, PER_BEAUTY_VAL_NUM - 1);
+     shareVal += valbasePlaceDiff * basePlaceVal;
+     shareVal = std::clamp(shareVal, 0, g_beautyShareMax);
+```
+
+The same guard is mirrored in `pbt-native/switch_beauty_val_real.cpp` (the verbatim extract the harness builds against). A `try/catch` or SIGFPE handler was rejected — it does not fix the logic error and still leaves UB on platforms that do not trap. Rejecting single-element ranges at `GetBeautyRangeByType` was also rejected: a single advertised level is valid metadata the framework already exposes.
+
+## References
+
+- Bug location: `services/camera_service/src/hcapture_session.cpp` (~257, `SwitchBeautyValToDataShareVal`)
+- Verbatim extract: `pbt-native/switch_beauty_val_real.cpp`
+- PBT test: `pbt-native/switch_beauty_val_pbt_test.cpp` (RC property + `EXPECT_DEATH` BugDocs)
+- Complementary test: `pbt-native/beauty_range_divisor_pbt_test.cpp`
+- Reverse mapper (safe reference): `SwitchDataShareValToBeautyVal`
+- Internal issue: `DTS2026071428596`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-CAM-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-369"," — Divide By Zero"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: SwitchBeautyValToDataShareVal divides by zero (SIGFPE) when ability range.size() == 1"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_camera_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_camera_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-14"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/camera_service/src/hcapture_session.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026071428596"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/camera_service/src/hcapture_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/camera_service/src/hcapture_session.cpp"}],["$","span","pbt-native/switch_beauty_val_real.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/switch_beauty_val_real.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

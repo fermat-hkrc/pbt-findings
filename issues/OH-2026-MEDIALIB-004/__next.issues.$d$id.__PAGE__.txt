@@ -1,0 +1,135 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-MEDIALIB-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: IsFileTablePath / IsPhotoTablePath treat ROOT_MEDIA_DIR as substring then substr from 0"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_media_library","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_media_library"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-20"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/innerkitsimpl/media_library_helper/src/media_file_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082012348"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/innerkitsimpl/media_library_helper/src/media_file_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/media_library_helper/src/media_file_utils.cpp"}],["$","span","frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_object_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/innerkitsimpl/medialibrary_data_extension/src/medialibrary_object_utils.cpp"}],["$","span","frameworks/js/src/file_asset_napi.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/js/src/file_asset_napi.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T1159,
+## Summary
+
+`MediaFileUtils::IsFileTablePath` (and sibling `IsPhotoTablePath`) is true
+iff the path is **under** the media root **and** the relative segment starts
+with `Docs/` (resp. a photo bucket). The implementation uses
+`path.find(ROOT_MEDIA_DIR) == npos` (containment **anywhere**) then
+`path.substr(ROOT_MEDIA_DIR.size())` from index **0**, not from `find()`.
+A non-rooted string whose first `|ROOT|` characters are followed by `Docs/`
+(or `Photo` / `Pictures/` / `Videos/` / `Camera/`) and that also embeds
+`ROOT` later is misclassified as a media-root path.
+
+Callers branch on this boolean for SQL table, virtual URI type,
+Favorite/Trash strategy, and close URI. Confirmed and fixed by developers
+(`DTS2026082012348`). Not necessarily present on this fork.
+
+## Vulnerable Code
+
+`frameworks/innerkitsimpl/media_library_helper/src/media_file_utils.cpp`
+(`IsFileTablePath` ~2266; same pattern in `IsPhotoTablePath` ~2283):
+
+```cpp
+if (path.find(ROOT_MEDIA_DIR) == string::npos) {   // containment anywhere
+    return false;
+}
+string relativePath = path.substr(ROOT_MEDIA_DIR.size());  // ALWAYS from index 0
+if (relativePath.find(DOCS_PATH) == 0) {
+    return true;
+}
+```
+
+Sibling in the same feature already does a prefix check
+(`GetRelativePathFromPath` in `medialibrary_object_utils.cpp`):
+
+```cpp
+if (path.find(ROOT_MEDIA_DIR) == 0) {
+    relativePath = path.substr(ROOT_MEDIA_DIR.length());
+}
+```
+
+## Trigger Conditions
+
+1. `path` is longer than `ROOT_MEDIA_DIR` (`"/storage/cloud/files/"`, length 22).
+2. `path` does **not** start with `ROOT`, but embeds `ROOT` later.
+3. The prefix-sized slice from index 0 starts with `Docs/` (file table) or a
+   photo bucket (`Photo`, `Pictures/`, `Videos/`, `Camera/`).
+
+Canonical on-device library paths already start with `ROOT`, so the
+false-positive family is non-canonical / crafted rather than the scanner
+happy path.
+
+## Impact
+
+| check | witness |
+|-------|---------|
+| `path.starts_with(ROOT)` | **false** |
+| `path.find(ROOT)` | 27 (embedded later) |
+| `path.substr(ROOT.size())` | starts with `Docs/` |
+| expected `IsFileTablePath` | **false** |
+| actual `IsFileTablePath` | **true** |
+
+- `GetTableNameByPath` / object_utils table selection → wrong table
+  (`file` vs `Photos` vs `Audios`)
+- `file_asset_napi` Favorite/Trash → `*ByInsert` vs `*ByUpdate`
+- `fetch_result` / virtualId → `MEDIA_TYPE_FILE` URI for a non-Docs path
+
+Medium: silent wrong-boolean on the path→table / path→compat-URI
+classifier. Not High: common scanner inputs still agree with the contract.
+
+## Minimal Counterexample
+
+```text
+ROOT = "/storage/cloud/files/"          # length 22
+path = string(22, 'Q') + "Docs/" + ROOT + "x.pdf"
+     = "QQQQQQQQQQQQQQQQQQQQQQDocs//storage/cloud/files/x.pdf"
+
+IsFileTablePath(path)  →  true    // bug
+Expected               →  false
+```
+
+Twin: `string(22, 'Q') + "Photo" + ROOT + "1.jpg"` → `IsPhotoTablePath`
+true, expected false. Same FP for `Pictures/`, `Videos/`, `Camera/`.
+
+## How PBT Detected This
+
+Real-SUT harnesses
+`pbt-native/media_file_utils_is_file_table_path_pbt_test.cpp` and
+`pbt-native/media_file_utils_is_photo_table_path_pbt_test.cpp`.
+Oracle: prefix check (`find == 0`) then relative bucket, matching
+`GetRelativePathFromPath`.
+
+| Test | Result |
+|------|--------|
+| `EmbeddedRootAfterDocsIsNotFileTablePath` | **FAIL** (RC) |
+| `BugDocs_EmbeddedRootAfterSyntheticDocsHead_IsFalse` | **FAIL** (pinned) |
+| `IsPhotoTablePath.AgreesWithPrefixOracle` | **FAIL** (differential) |
+| `EmbeddedRootAfterEachBucket_IsFalse` | **FAIL** ×4 buckets |
+| well-formed ROOT+Docs / ROOT+bucket / empty / short | PASS |
+
+## Suggested Fix
+
+Prefix check, then relative slice — both sites:
+
+```diff
+-    if (path.find(ROOT_MEDIA_DIR) == string::npos) {
++    if (path.find(ROOT_MEDIA_DIR) != 0) {
+         return false;
+     }
+```
+
+(`path.compare(0, ROOT_MEDIA_DIR.size(), ROOT_MEDIA_DIR) != 0` is
+equivalent.) Existing unit tests and well-formed PBT props stay green;
+false-positive props flip to pass.
+
+## References
+
+- Bug: `media_file_utils.cpp` (`IsFileTablePath`, `IsPhotoTablePath`)
+- Callers: `medialibrary_object_utils.cpp`, `media_scanner_db.cpp`,
+  `fetch_result.cpp`, `file_asset_napi.cpp`
+- Sibling prefix check: `GetRelativePathFromPath`
+- PBT: `pbt-native/media_file_utils_is_file_table_path_pbt_test.cpp`,
+  `pbt-native/media_file_utils_is_photo_table_path_pbt_test.cpp`
+- Internal issue: `DTS2026082012348` (fixed in internal system)
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

@@ -1,0 +1,134 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T127a,
+## Summary
+
+`PasteboardService::SetCurrentDistributedData` runs its distributed-publish pipeline
+inside a worker lambda guarded by the `setDistributedMemory_.isRunning` flag. The
+flag is an ownership latch: the worker sets it `true` on entry, and later callers
+that see `isRunning` **bail out early** (`if (isRunning) return;`) instead of
+spawning a new worker. The normal exit path (caught up, or `latestData == nullptr`)
+clears the flag with `isRunning = false` before `break`.
+
+The timeout path does not. When the 40s `block->GetValue()` times out, the code hits
+`PASTEBOARD_CHECK_AND_RETURN_LOGE(ret, ...)`, which **returns from the lambda without
+clearing `isRunning`**. The worker stops, but the flag stays `true` permanently. From
+that point on, every `SetDistributedData` sees `isRunning == true`, skips starting a
+worker, and the paste is never published to remote peers — cross-device clipboard sync
+is dead until the pasteboard service is restarted.
+
+Local paste still works; only the distributed-set path is permanently disabled.
+
+Confirmed and fixed under `DTS2026073012747`. Fix merged in
+[MR !2068](https://gitcode.com/openharmony/distributeddatamgr_pasteboard/merge_requests/2068).
+
+## Vulnerable Code
+
+`services/core/src/pasteboard_service.cpp` — `SetCurrentDistributedData` worker:
+
+```cpp
+{
+    lock;
+    latestEvent / latestData = ...;
+    if (isRunning) return;        // later callers bail here
+    isRunning = true;
+}
+while (true) {
+    ...
+    spawn SetCurrentData on innerThread;
+    bool ret = block->GetValue();            // 40s timeout
+    PASTEBOARD_CHECK_AND_RETURN_LOGE(ret, ..., "timeout,seqId=...");
+    // ^^^ on false: RETURN without isRunning = false
+}
+// normal exit clears the flag:
+if (caughtUp || latestData == nullptr) {
+    latestData = nullptr;
+    isRunning = false;
+    break;
+}
+```
+
+`PASTEBOARD_CHECK_AND_RETURN_LOGE` on a timeout `ret == false` returns immediately,
+skipping the only `isRunning = false` reset that lives on the loop's normal `break`
+path. One slow encode/plugin stall (large paste, slow delay expand) latches the flag
+for the life of the process.
+
+## Trigger Conditions
+
+1. A paste triggers a distributed publish; the worker sets `isRunning = true`.
+2. The inner `SetCurrentData` call exceeds the 40s timeout (large payload, slow
+   `DelayExpand`, or a plugin encode stall).
+3. `block->GetValue()` returns `false`; `CHECK_AND_RETURN_LOGE` returns from the
+   worker without clearing `isRunning`.
+4. Every subsequent `SetDistributedData` sees `isRunning == true` and returns early —
+   no new worker is ever spawned. Remote peers never receive new clips.
+
+No recovery short of restarting the pasteboard service.
+
+## Impact
+
+- **Cross-device clipboard publish permanently disabled** after a single 40s timeout.
+  Local set keeps working; distributed sync is a no-op.
+- Matches the field symptom class "paste not syncing to other devices until reboot."
+- **High:** core distributed feature, single-event permanent failure, no in-band
+  recovery, no error surfaced to the caller (the publish silently becomes a no-op).
+
+## How PBT Detected This
+
+A RapidCheck state-machine model (`set_distributed_running_gate_pbt_test`) compared
+the production `isRunning` gate against a correct model where any worker stop
+(success / no-data / **timeout**) clears the flag. 4 of 6 properties fail:
+
+| Property | Result |
+|---|---|
+| `TimeoutClearsRunning` | **FAIL** |
+| `TimeoutDoesNotStickProduction` | **FAIL** |
+| success / OK-step properties | PASS |
+
+Shrunk witnesses:
+
+```
+TimeoutClearsRunning
+  start isRunning=true, outcome=TIMEOUT
+  correct.isRunning   = false  → can start a new worker
+  production.isRunning = true  → stuck
+
+TimeoutDoesNotStickProduction
+  production after TIMEOUT: CanStartNewWorker == false
+```
+
+DONE / OK outcomes still agree — only the timeout error path is mishandled.
+
+## Suggested Fix
+
+Clear `isRunning` on the timeout path before returning (mirror the loop's normal
+exit cleanup), or `break` after clearing instead of `return`:
+
+```cpp
+bool ret = block->GetValue();
+if (!ret) {
+    std::lock_guard<std::mutex> lock(setDistributedMemory_.mutex);
+    setDistributedMemory_.isRunning = false;
+    PASTEBOARD_HILOGE(PASTEBOARD_MODULE_SERVICE, "timeout,seqId=...");
+    return;
+}
+```
+
+Root cause is a missing cleanup on an error path, not the timeout itself — the fix is
+the single reset the normal exit already performs.
+
+## References
+
+- Bug location: `services/core/src/pasteboard_service.cpp` (`SetCurrentDistributedData` worker)
+- Fix PR: https://gitcode.com/openharmony/distributeddatamgr_pasteboard/merge_requests/2068
+- PBT test: `pbt-native` property `set_distributed_running_gate_pbt_test`
+- Internal issue: `DTS2026073012747`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-PB-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-459"," — Incomplete Cleanup"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: SetCurrentDistributedData timeout leaves isRunning stuck, permanently disabling cross-device clipboard publish"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/distributeddatamgr_pasteboard","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"distributeddatamgr_pasteboard"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-20"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/core/src/pasteboard_service.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073012747"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/core/src/pasteboard_service.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/core/src/pasteboard_service.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,148 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T10d3,
+## Summary
+
+`GridLayoutInfo::GetContentHeightOfRegularGrid()` returns a negative content height when the grid has zero items and `mainGap` is positive. The empty-grid case falls through the modulo branch and subtracts `mainGap` from zero, violating the invariant that layout dimensions must be non-negative.
+
+## Vulnerable Code
+
+```cpp
+float GridLayoutInfo::GetContentHeightOfRegularGrid(float mainGap) const
+{
+    float res = 0.0f;
+    if (crossCount_ == 0 || lineHeightMap_.empty()) {
+        return res;
+    }
+    auto childrenCount = childrenCount_ + repeatDifference_;
+    float lineHeight = GetTotalLineHeight(0.0f) / static_cast<float>(lineHeightMap_.size());
+    auto lines = (childrenCount) / crossCount_;
+    for (int i = 0; i < lines; ++i) {
+        auto it = lineHeightMap_.find(i);
+        res += (it != lineHeightMap_.end() ? it->second : lineHeight) + mainGap;
+    }
+    if (childrenCount % crossCount_ == 0) {
+        return res - mainGap;
+    }
+    auto lastLine = lineHeightMap_.find(lines);
+    return res + (lastLine != lineHeightMap_.end() ? lastLine->second : lineHeight);
+}
+```
+
+## Root Cause
+
+When `childrenCount_ == 0` and `repeatDifference_ == 0`:
+
+- `childrenCount = 0`
+- `lines = 0 / crossCount_ = 0`
+- the loop does not execute
+- `res` stays `0.0f`
+- `childrenCount % crossCount_ == 0` is true
+- the function returns `0.0f - mainGap`
+
+So the function produces `-mainGap` for an empty grid whenever `mainGap > 0`.
+
+## Reproduction
+
+```cpp
+GridLayoutInfo info;
+info.crossCount_ = 2;
+info.childrenCount_ = 0;
+info.repeatDifference_ = 0;
+info.lineHeightMap_[0] = 100.0f;
+
+float height = info.GetContentHeight(10.0f);
+// buggy version: -10.0f
+// expected: 0.0f
+```
+
+## Impact
+
+- Negative layout height for empty grids
+- Incorrect parent layout and scroll calculations
+- Visual glitches during empty-to-populated transitions
+- Potential assertion failures in layout validation code
+
+## How This Was Detected
+
+The bug was found by property-based testing with the invariant:
+
+> layout height must never be negative
+
+A minimal property looks like this:
+
+```cpp
+HWTEST_F(GridLayoutInfoPbtTest, ContentHeight_AlwaysNonNegative, TestSize.Level1)
+{
+    PBT_RUN(1000) {
+        GridLayoutInfo info;
+        info.crossCount_ = PBT_CHOOSE(1, 10);
+        info.childrenCount_ = PBT_CHOOSE(0, 100);
+        float mainGap = static_cast<float>(PBT_CHOOSE(0, 100));
+
+        float height = info.GetContentHeight(mainGap);
+        EXPECT_GE(height, 0.0f);
+    }
+}
+```
+
+The empty-grid boundary case (`childrenCount = 0`, `mainGap > 0`) violates the property immediately.
+
+## Why Unit Tests Missed It
+
+Existing example-based tests exercised non-empty grids and normal line calculations, but not the empty-grid + positive-gap combination. This bug is easy to overlook in hand-written tests because the bad path only appears when the count is exactly zero and the modulo branch subtracts a gap from an empty accumulator.
+
+PBT is effective here because it systematically samples the boundary values that are easy to miss by inspection.
+
+## Suggested Fix
+
+Return zero explicitly for empty grids before the modulo branch:
+
+```cpp
+float GridLayoutInfo::GetContentHeightOfRegularGrid(float mainGap) const
+{
+    float res = 0.0f;
+    if (crossCount_ == 0 || lineHeightMap_.empty()) {
+        return res;
+    }
+    auto childrenCount = childrenCount_ + repeatDifference_;
+    if (childrenCount == 0) {
+        return 0.0f;
+    }
+    float lineHeight = GetTotalLineHeight(0.0f) / static_cast<float>(lineHeightMap_.size());
+    auto lines = (childrenCount) / crossCount_;
+    for (int i = 0; i < lines; ++i) {
+        auto it = lineHeightMap_.find(i);
+        res += (it != lineHeightMap_.end() ? it->second : lineHeight) + mainGap;
+    }
+    if (childrenCount % crossCount_ == 0) {
+        return res - mainGap;
+    }
+    auto lastLine = lineHeightMap_.find(lines);
+    return res + (lastLine != lineHeightMap_.end() ? lastLine->second : lineHeight);
+}
+```
+
+## Verification
+
+After the fix, the PBT properties should pass:
+
+- non-negativity
+- monotonicity
+- zero-gap consistency
+- empty-grid returns zero
+
+## References
+
+- Bug location: `frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp`
+- PBT test: `test/unittest/core/pattern/grid/grid_layout_info_pbt_test.cpp`
+- DTS ticket: `DTS2026061256925`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-ARKUI-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GridLayoutInfo::GetContentHeightOfRegularGrid returns negative height for empty grids with positive gap"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkui_ace_engine","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkui_ace_engine"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-12"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026061256925"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/core/components_ng/pattern/grid/grid_layout_info.cpp"}],["$","span","test/unittest/core/pattern/grid/grid_layout_info_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"test/unittest/core/pattern/grid/grid_layout_info_pbt_test.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,207 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T1bdc,
+## Summary
+
+`HexString2Byte(hex, buf, len)` decodes a hex string into a byte buffer. It takes
+a length only for the **output** buffer; the source extent is implicit and
+unchecked. `Hex2byte` reads `ipos[0]`/`ipos[1]` with no null check and no source
+bound, so three defects follow:
+
+1. **OOB read when `hex` is not a C string** — a mapped buffer of exactly 2 digits
+   with `len=2` (needs 4) reads past the end into `PROT_NONE` → SIGSEGV
+   (guard-page witness).
+2. **Null `hex` → crash** — `Hex2byte` dereferences `*hex++` on null → signal 11.
+3. **Null `buf` → crash** (when `len > 0`) — `*opos++ = a` on null → signal 11.
+
+The sibling encoder `Byte2HexString` (same file) **already** null-checks both
+pointers and verifies `hexstrLen >= bytesLen * 2`; the decoder is missing the
+symmetric guards. Header `wifi_common_util.h:374` is a bare declaration with no
+`@param` contract for null or source length.
+
+Current production callers (4 sites in `sta_state_machine.cpp`, SIM/AKA GSM/UMTS
+auth) all zero-initialize a one-past-max stack buffer and copy with `strncpy_s`,
+so a truncated network challenge fails closed via `Hex2num('\0') == -1` today —
+**not** a demonstrated field crash. Still worth fixing: public util, no
+documented contract, used on the SIM/AKA path, and the next caller passing a
+non-terminated slice / too-small buffer / null pointer gets UB.
+
+Confirmed and fixed under `DTS2026071806709`.
+
+## Vulnerable Code
+
+`wifi/utils/src/wifi_common_util.cpp` (`HexString2Byte`, ~line 690):
+
+```cpp
+int HexString2Byte(const char *hex, uint8_t *buf, size_t len)
+{
+    size_t i;
+    int a;
+    const char *ipos = hex;
+    uint8_t *opos = buf;
+
+    for (i = 0; i < len; i++) {
+        a = Hex2byte(ipos);   // reads ipos[0], ipos[1]; no null / length check
+        if (a < 0) {
+            return -1;
+        }
+        *opos++ = a;
+        ipos += 2;
+    }
+    return 0;
+}
+```
+
+`Hex2byte` (~677) does `Hex2num(*hex++)` twice with no null check — the null-`hex`
+crash site. Header (`wifi/utils/inc/wifi_common_util.h:374`) is a bare
+declaration:
+
+```cpp
+int HexString2Byte(const char *hex, uint8_t *buf, size_t len);
+```
+
+Sibling `Byte2HexString` (same file, ~708) **does** null-check both pointers and
+verify `hexstrLen >= bytesLen * 2`. The decoder is missing the symmetric guards.
+
+### Why short C strings look "fine"
+
+For NUL-terminated input shorter than `2 * len`, the next unread byte is often
+`'\0'`, `Hex2num('\0') == -1`, and the function returns `-1`. That is accidental
+fail-closed behavior, not an explicit source bound. It does **not** make
+non-terminated or undersized storage safe (guard-page witness proves it).
+
+## Trigger Conditions
+
+1. **OOB read:** `hex` points to non-NUL-terminated storage with fewer than
+   `2 * len` readable bytes → `Hex2byte` reads past the end → SIGSEGV (guard
+   page) or silent over-read.
+2. **Null `hex`:** caller passes `nullptr` → `Hex2byte` dereferences null →
+   signal 11.
+3. **Null `buf`** (with `len > 0`): caller passes `nullptr` → `*opos++` writes
+   null → signal 11.
+
+## Call sites (production)
+
+Only four call sites, all in
+`wifi/services/.../wifi_sta/sta_state_machine.cpp`:
+
+| Line | Caller | Pattern |
+|------|--------|---------|
+| 5990 | `GetGsmAuthResponseWithLength` | zero-init `char tmpRand[MAX_RAND_STR_LEN+1]` + `strncpy_s` + `HexString2Byte(..., sizeof(randArray))` |
+| 6088 | `GetGsmAuthResponseWithoutLength` | same |
+| 6170 | `FillUmtsAuthReq` (`rand`) | same |
+| 6191 | `FillUmtsAuthReq` (`autn`) | same |
+
+Every site zero-initializes a one-past-max stack buffer and copies with
+`strncpy_s`, then checks `ret != 0` and aborts the auth path. So a
+truncated/malformed network challenge today yields `-1` and an empty auth
+request — **not** a stack OOB and **not** a null deref. Impact on current callers
+is **latent**.
+
+## Impact
+
+- **API robustness / memory-safety footgun.** Real defect (null deref +
+  unbounded source read for non-C-string storage), but no demonstrated production
+  crash, no demonstrated info leak, and all in-tree callers fail closed on short
+  C strings.
+- **Medium:** public util on the SIM/AKA path with no documented contract; the
+  next caller passing a raw digit buffer, a too-small buffer, or a null pointer
+  gets UB/crash. The sibling encoder already has the guards.
+
+## Minimal Counterexample
+
+**OOB read** (guard-page witness, no-ASan binary):
+
+```
+hex = mapped buffer of exactly 2 hex digits, len = 2 (needs 4 readable bytes)
+→ Hex2byte reads ipos[2], ipos[3] → into PROT_NONE → SIGSEGV
+```
+
+**Null `hex`** / **null `buf`:**
+
+```
+HexString2Byte(nullptr, buf, len) → Hex2byte derefs null → signal 11
+HexString2Byte(hex, nullptr, 1)   → *opos++ on null      → signal 11
+```
+
+Valid path is fine: `ValidHexRoundTripsThroughByte2HexString` and
+`OddLengthHexDoesNotCrash` PASS — short/odd **NUL-terminated** inputs already fail
+closed via `Hex2num('\0') == -1`.
+
+## How PBT Detected This
+
+`wifi/pbt-native/hex_string2byte_pbt_test` (and the no-ASan twin
+`hex_string2byte_noasan_pbt_test`):
+
+| Property | Result |
+|----------|--------|
+| `GuardPageShortHexDoesNotCrash` | **FAIL** (guard-page SIGSEGV) |
+| `NullHexDoesNotCrash` | **FAIL** (signal 11 in `Hex2byte`) |
+| `NullBufDoesNotCrash` | **FAIL** (signal 11 on `*opos++`) |
+| `ValidHexRoundTripsThroughByte2HexString` | PASS |
+| `OddLengthHexDoesNotCrash` | PASS |
+
+Use the no-ASan binary for null verdicts — under ASan the forked child's exit
+can make gtest report `OK` even though ASan logged the crash.
+
+## Suggested Fix
+
+Prefer an explicit source length (matches how the function is actually used and
+fixes non-C-string storage):
+
+```cpp
+int HexString2Byte(const char *hex, size_t hexLen, uint8_t *buf, size_t len)
+{
+    if (hex == nullptr || buf == nullptr) {
+        return -1;
+    }
+    if (len > 0 && hexLen < len * 2) {
+        return -1;
+    }
+    // existing loop, reading only within hexLen
+    ...
+}
+```
+
+Minimal same-signature hardening if an API break is unacceptable (documents a
+C-string-only contract; does **not** by itself make non-terminated buffers safe):
+
+```cpp
+int HexString2Byte(const char *hex, uint8_t *buf, size_t len)
+{
+    if (hex == nullptr || buf == nullptr) {
+        return -1;
+    }
+    // ponytail: C-string contract only; use hexLen API if raw buffers appear
+    if (len > 0 && std::strlen(hex) < len * 2) {
+        return -1;
+    }
+    ...
+}
+```
+
+Either way: mirror `Byte2HexString`, and document the contract on the declaration
+in `wifi_common_util.h`. A bare `strlen` check is fine for the in-tree C-string
+callers; it is **not** a fix for the guard-page class of input — `hexLen` is the
+real fix for raw digit buffers.
+
+## References
+
+- Bug: `wifi/utils/src/wifi_common_util.cpp` — `HexString2Byte` (~690) +
+  `Hex2byte` (~677)
+- Header: `wifi/utils/inc/wifi_common_util.h:374`
+- Sibling (already guarded): `Byte2HexString` (~708)
+- Callers: `wifi/services/.../wifi_sta/sta_state_machine.cpp:5990,6088,6170,6191`
+  (GSM/UMTS SIM/AKA auth)
+- PBT: `wifi/pbt-native/hex_string2byte_pbt_test.cpp` +
+  `hex_string2byte_noasan_pbt_test.cpp`
+- Internal issue: `DTS2026071806709`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WIFI-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: HexString2Byte missing null checks and source bounds — OOB read + null deref"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_wifi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_wifi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-18"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"wifi/utils/src/wifi_common_util.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026071806709"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","wifi/utils/src/wifi_common_util.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/utils/src/wifi_common_util.cpp"}],["$","span","wifi/utils/inc/wifi_common_util.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/utils/inc/wifi_common_util.h"}],["$","span","wifi/services/.../wifi_sta/sta_state_machine.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/services/.../wifi_sta/sta_state_machine.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

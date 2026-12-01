@@ -1,0 +1,94 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"ARK-2026-ENC-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-176"," — Improper Handling of Unicode Encoding"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Utf16ToUTF8Bytes ANDs with LOW_AGENT_MASK 0xDC00 instead of 0x3FF; low surrogate always 0xDC00"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/arkcompiler_runtime_core","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"arkcompiler_runtime_core"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-17"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"static_core/plugins/ets/runtime/intrinsics/helpers/array_buffer_helper.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026081716365"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","static_core/plugins/ets/runtime/intrinsics/helpers/array_buffer_helper.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/plugins/ets/runtime/intrinsics/helpers/array_buffer_helper.cpp"}],["$","span","static_core/plugins/ets/sdk/native/api/ani_textencoder_helper.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"static_core/plugins/ets/sdk/native/api/ani_textencoder_helper.cpp"}],["$","span","pbt-native/new_bugs_pbt_test.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"pbt-native/new_bugs_pbt_test.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:Ta77,
+## Summary
+
+`Utf16ToUTF8Bytes` (historical name: emits **UTF-16LE bytes**, not UTF-8) encodes
+supplementary-plane code points for `@ohos.buffer` `utf16le` / `ucs2` / `ucs-2`.
+The low-surrogate line ANDs the residual with `LOW_AGENT_MASK` (`0xDC00`) instead
+of the low-10-bit mask `0x03FF`. Because `(x & M) | M == M`, every low unit is
+stuck at `U+DC00`, so the Buffer holds a **different** character (silent wrong
+result). High-surrogate line in the same function is already correct.
+
+In-tree sibling `Utf8ToUtf16LEToData` uses
+`(codePoint & LOWER_10_BITS_MASK) | LOW_AGENT_MASK` with
+`LOWER_10_BITS_MASK = 0x03FFU`. Confirmed and fixed under `DTS2026081716365`
+(internal system).
+
+## Vulnerable Code
+
+`static_core/plugins/ets/runtime/intrinsics/helpers/array_buffer_helper.cpp` ~378:
+
+```cpp
+uint16_t lowSurrogate = ((codePoint & LOW_AGENT_MASK) | LOW_AGENT_MASK);
+// LOW_AGENT_MASK = 0xDC00 — used as both extract mask and prefix
+```
+
+Needed (sibling `ani_textencoder_helper.cpp`):
+
+```cpp
+uint16_t lowSurrogate = ((codePoint & 0x03FFU) | LOW_AGENT_MASK);
+```
+
+## Contract
+
+For residual `cp = codePoint - 0x10000` (after plane subtract):
+
+- high = `(cp >> 10) | 0xD800`
+- low  = `(cp & 0x03FF) | 0xDC00`
+
+## Minimal Counterexample
+
+| Input | Expected low | Actual low | Decodes as |
+|-------|--------------|------------|------------|
+| U+10000 | `0xDC00` | `0xDC00` | U+10000 (accidentally OK) |
+| U+10300 | `0xDF00` | `0xDC00` | U+10000 |
+| U+1F4A9 💩 | `0xDCA9` | `0xDC00` | U+1F400 🐀 |
+
+Correct only when `(codePoint - 0x10000) & 0x3FF == 0`.
+
+## How PBT Detected This
+
+Harness: `pbt-native/new_bugs_pbt_test.cpp` (models the production low-surrogate
+formula; `Utf16ToUTF8Bytes` is `static` in an ETS-runtime TU).
+
+| Property | Result (unfixed SUT) |
+|---|---|
+| BMP / accidental residual&0x3FF==0 | PASS |
+| Supplementary low-surrogate ≡ sibling 0x3FF extract | FAIL |
+
+## Impact
+
+| Axis | Rating |
+|------|--------|
+| Impact when hit | Silent wrong UTF-16LE character in Buffer |
+| Likelihood | Every supplementary plane code point on utf16le/ucs2 path |
+| Crash / OOB / security decision | No |
+| Overall | **Medium** |
+
+Live path: `ConvertUtf16ToBytes` → `ConvertStringToBytes` →
+`ConvertEtsStringToBytes` / `EtsArrayBufferFromEncodedString` (`@ohos.buffer`).
+
+## Suggested Fix
+
+```cpp
+uint16_t lowSurrogate = ((codePoint & 0x03FFU) | LOW_AGENT_MASK);
+// or introduce LOWER_10_BITS_MASK = 0x03FFU like the sibling
+```
+
+## References
+
+- Bug: `array_buffer_helper.cpp` (`Utf16ToUTF8Bytes` low-surrogate line)
+- Safe sibling: `ani_textencoder_helper.cpp` (`Utf8ToUtf16LEToData`)
+- PBT: `pbt-native/new_bugs_pbt_test.cpp`
+- Internal issue: `DTS2026081716365`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

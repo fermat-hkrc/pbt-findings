@@ -1,0 +1,175 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[39756,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+4:I[37457,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+b:I[68027,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default",1]
+:HL["/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","style"]
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"P":null,"c":["","issues","OH-2026-NET-006"],"q":"","i":false,"f":[[["",{"children":["issues",{"children":[["id","OH-2026-NET-006","d",null],{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",16],[["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":["$","body",null,{"className":"antialiased","style":{"background":"#0a0a0a","color":"#ededed"},"children":[["$","nav",null,{"className":"border-b border-[#262626] bg-[#0a0a0a]/80 backdrop-blur-sm sticky top-0 z-50","children":["$","div",null,{"className":"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8","children":["$","div",null,{"className":"flex items-center justify-between h-14","children":[["$","div",null,{"className":"flex items-center gap-8","children":[["$","$L2",null,{"href":"/","className":"text-lg font-bold tracking-tight text-white flex items-center gap-2","children":[["$","span",null,{"className":"text-blue-500","children":"◆"}],"PBT Findings"]}],["$","div",null,{"className":"hidden sm:flex items-center gap-1","children":[["$","$L2",null,{"href":"/","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Dashboard"}],["$","$L2",null,{"href":"/confirmed","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Confirmed"}],["$","$L2",null,{"href":"/dts","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"DTS"}]]}]]}],["$","a",null,{"href":"https://github.com/fermat-hkrc/pbt-findings","target":"_blank","rel":"noopener noreferrer","className":"text-sm text-[#a3a3a3] hover:text-white transition-colors flex items-center gap-1.5","children":[["$","svg",null,{"className":"w-4 h-4","fill":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"d":"M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"}]}],"GitHub"]}]]}]}]}],["$","main",null,{"className":"flex-1","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":"$L5"}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]]}],{"children":["$L6",{"children":["$L7",{"children":["$L8",{},null,false,null]},null,false,"$@9"]},null,false,"$@9"]},null,false,null],"$La",false]],"m":"$undefined","G":["$b",["$Lc"]],"S":true,"h":null,"s":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"DkGiYDhQN2Q93LkAzZDrx"}
+e:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"ViewportBoundary"]
+14:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"MetadataBoundary"]
+5:["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]
+6:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+7:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+8:["$","$1","c",{"children":["$Ld",[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true,"nonce":"$undefined"}]],["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}]
+11:[]
+9:"$W11"
+a:["$","$1","h",{"children":[null,["$","$L12",null,{"children":"$L13"}],["$","div",null,{"hidden":true,"children":["$","$L14",null,{"children":["$","$f",null,{"name":"Next.Metadata","children":"$L15"}]}]}],null]}]
+c:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+16:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+17:T147d,
+## Summary
+
+`Ip6RuleMap::GetNetworkAddress` builds an IPv6 network key by indexing
+`in6_addr.s6_addr` with `prefixLen / 8` and **no upper bound**. On the
+netfirewall SINGLE_IP install path, `InsertIp6SegBitmap` forwards
+`NetFirewallIpParam.mask` (`uint8_t`, 0..255) into `OrInsert` without the
+`mask > max` reject that IPv4 already has.
+
+When `prefixLen ≥ 129`, `quotient ≥ 16` → **`s6_addr[16+]` OOB** and/or a
+wrong network key → bitmap **OrInsert** merges the wrong rules. Legal
+`/0`–`/128` is fine. Confirmed and fixed by developers
+(`DTS2026081136698`).
+
+Not High: needs `mask ∈ [129,255]` on a **SINGLE_IP** IPv6 rule; install is a
+privileged netfirewall surface; MULTIPLE_IP uses `GetIp6AndMask` which emits
+`prefixlen ≤ 128`.
+
+## Vulnerable Code
+
+`services/netmanagernative/bpf/include/bitmap_manager.h` —
+`Ip6RuleMap::GetNetworkAddress` (~474–485):
+
+```cpp
+void GetNetworkAddress(in6_addr addr, int prefixLen, in6_addr &out)
+{
+    int quotient = prefixLen / 8;
+    int remainder = prefixLen % 8;
+    for (int i = 0; i < quotient; i++)
+        out.s6_addr[i] = addr.s6_addr[i] & 0xff;   // OOB if quotient > 16
+    if (remainder)
+        out.s6_addr[quotient] = ...;                // OOB if quotient >= 16
+}
+```
+
+Caller: `BitmapManager::InsertIp6SegBitmap` SINGLE_IP (~225–226) — **no**
+mask check (IPv4 insert already rejects `mask > IPV4_MAX_PREFIXLEN`):
+
+```cpp
+ip6Map->OrInsert(item.ipv6.startIp, static_cast<uint32_t>(item.mask), bitmap);
+```
+
+Reachable path: parcel `ReadUint8(mask)` → `SetFirewallRules` →
+`BuildBitmapMap` → `InsertIp6SegBitmap` SINGLE_IP.
+
+Root cause: IPv6 network-key helper never bounds `prefixLen`; IPv6 insert
+never got the IPv4-style max-prefix reject.
+
+## Trigger Conditions
+
+1. Netfirewall **SINGLE_IP** IPv6 rule with `mask ∈ [129, 255]`.
+2. `InsertIp6SegBitmap` → `OrInsert` → `GetNetworkAddress(..., mask)`.
+3. `quotient = prefixLen / 8 ≥ 16` → index past `s6_addr[15]`.
+
+Unaffected: legal `/0`–`/128`; MULTIPLE_IP IPv6 (via `GetIp6AndMask`,
+`prefixlen ≤ 128`); IPv4 path (already clamps / rejects).
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| SINGLE_IP IPv6 rule, `mask > 128` | stack OOB on netsys rule install; or wrong `networkAddr` → **OrInsert** merges wrong rules |
+| Legal `/0`–`/128` | OK |
+| MULTIPLE_IP IPv6 | does not hit this alone |
+| IPv4 `/0` / clamp | already fixed in same header |
+
+Honest limits:
+- Medium — privileged install path, specific illegal mask range, not every
+  packet.
+- OOB is on the **rule-install** SA path, not the eBPF per-packet match path.
+- Why not High: needs attacker-or-bug-supplied `mask > 128` on SINGLE_IP IPv6;
+  IPv4 already fail-closed.
+
+## Minimal Counterexample
+
+| prefixLen | quotient | Expected | Actual |
+|----------:|---------:|----------|--------|
+| 0..128 | 0..16 | OK | OK (`128` → remainder 0) |
+| **129** | 16 | reject / no index | **`s6_addr[16]` OOB** |
+| 255 | 31 | reject | OOB loop |
+
+```text
+mask = 129 (uint8_t from rule parcel)
+GetNetworkAddress(..., 129) → write past in6_addr
+```
+
+## How PBT Detected This
+
+Source-cited defect against production `bitmap_manager.h` /
+`InsertIp6SegBitmap` (IPv4 sibling insert reject as local oracle). Harness
+`pbt-native/get_network_address_pbt_test.cpp` is a placeholder; defect is not
+a linked-SUT PBT FAIL.
+
+| Claim | Holds |
+|-------|-------|
+| Real production SUT | `bitmap_manager.h:474–485` + insert ~225–226 |
+| Concrete witness | `mask=129` → `quotient=16`, remainder write at `s6_addr[16]` |
+| Local contract | IPv4 insert + IPv4 `GetNetworkAddress` siblings in same module |
+
+## Suggested Fix
+
+**One ticket, two sites** — match IPv4 insert reject + IPv4
+`GetNetworkAddress` clamp/`/0` style. Prefer fail-closed at insert; still
+bound the helper so any other caller cannot OOB.
+
+### 1) `InsertIp6SegBitmap` — reject oversize mask (mirror IPv4)
+
+```cpp
+if (item.type == SINGLE_IP) {
+    if (item.mask > IPV6_MAX_PREFIXLEN) {
+        NETNATIVE_LOGE("InsertIp6SegBitmap: invalid mask %{public}u", item.mask);
+        return NETFIREWALL_ERR;
+    }
+    ip6Map->OrInsert(item.ipv6.startIp, static_cast<uint32_t>(item.mask), bitmap);
+    // ...
+}
+```
+
+### 2) `Ip6RuleMap::GetNetworkAddress` — bound before index
+
+```cpp
+void GetNetworkAddress(in6_addr addr, int prefixLen, in6_addr &out)
+{
+    if (prefixLen < 0 || prefixLen > IPV6_MAX_PREFIXLEN) {
+        return; /* out left zeroed */
+    }
+    if (prefixLen == 0) {
+        return; /* /0 network key is all-zero */
+    }
+    int quotient = prefixLen / 8;
+    int remainder = prefixLen % 8;
+    // ... existing copy/mask loop ...
+}
+```
+
+| After fix | Result |
+|-----------|--------|
+| SINGLE_IP `mask > 128` | `NETFIREWALL_ERR` at insert; no `OrInsert` |
+| Helper `prefixLen` OOB / negative | early return; no `s6_addr[16+]` |
+| Legal `/0`–`/128` | unchanged |
+
+## References
+
+- Bug: `bitmap_manager.h` (`Ip6RuleMap::GetNetworkAddress`)
+- Caller: `BitmapManager::InsertIp6SegBitmap` (SINGLE_IP)
+- Sibling IPv4 insert reject: `bitmap_manager.cpp` (`mask > IPV4_MAX_PREFIXLEN`)
+- Sibling IPv4 `GetNetworkAddress`: clamp `>32` + `/0` special case
+- Cousin PAC class (fixed): OH-2026-NET-002 / `CheckIpv4InNet` `/0` /
+  DTS2026070856960
+- Internal issue: `DTS2026081136698`
+d:["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-NET-006"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: Ip6RuleMap::GetNetworkAddress OOB on prefixLen > 128 — netfirewall bitmap mis-merge"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_netmanager_base","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_netmanager_base"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-11"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026081136698"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/netmanagernative/bpf/include/bitmap_manager.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/bpf/include/bitmap_manager.h"}],["$","span","services/netmanagernative/bpf/src/bitmap_manager.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/netmanagernative/bpf/src/bitmap_manager.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L16",null,{"content":"$17"}]}],"$undefined"]}]
+13:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+10:null
+15:[["$","title","0",{"children":"PBT Findings — Property-Based Testing Bug Tracker"}],["$","meta","1",{"name":"description","content":"Security vulnerabilities and bugs discovered through Property-Based Testing."}]]

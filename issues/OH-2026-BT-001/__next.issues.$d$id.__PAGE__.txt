@@ -1,0 +1,133 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+7:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+9:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+a:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-BT-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-835"," — Loop with Unreachable Exit Condition ('Infinite Loop')"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ClassicUtils::ConvertStringToUuid infinite loop and last-UUID drop"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_bluetooth_service","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_bluetooth_service"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-30"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/bluetooth/service/src/classic/classic_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026063023525"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/bluetooth/service/src/classic/classic_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_utils.cpp"}],["$","span","services/bluetooth/service/src/classic/classic_utils.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_utils.h"}],["$","span","services/bluetooth/service/src/classic/classic_adapter_properties.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/bluetooth/service/src/classic/classic_adapter_properties.cpp"}]]}]]}]]}],"$L3","$undefined"]}],["$L4","$L5"],"$L6"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+8:T1046,
+## Summary
+
+`ClassicUtils::ConvertStringToUuid` tokenizes a comma-separated UUID list
+with `while (index != value.length() - 1)`. That condition is wrong in two
+ways:
+
+1. **Trailing comma drops the last UUID.** `ConvertUuidToString` always emits
+   a trailing comma. The loop exits as soon as the *next* comma is the last
+   character, so the final token is never extracted.
+2. **No trailing comma → infinite loop.** When `find(',')` returns `npos`,
+   `startPos = index + 1` wraps `size_t` to `0`, and the next `find` restarts
+   from the beginning. The loop never exits.
+
+Live caller is paired-device UUID persistence
+(`ClassicAdapterProperties` save via `ConvertUuidToString`, load via
+`ConvertStringToUuid`). Confirmed and fixed under `DTS2026063023525`.
+
+## Vulnerable Code
+
+`services/bluetooth/service/src/classic/classic_utils.cpp` (~71–89):
+
+```cpp
+std::vector<Uuid> ClassicUtils::ConvertStringToUuid(const std::string &value)
+{
+    std::vector<Uuid> uuids;
+    if (value.empty()) { return uuids; }
+    size_t index = value.find(',', 0);
+    int startPos = 0;
+    while (index != (value.length() - 1)) {   // exits one comma early
+        std::string uuidStr = value.substr(startPos, (index - startPos));
+        Uuid uuid = Uuid::ConvertFromString(uuidStr);
+        uuids.push_back(uuid);
+        startPos = index + 1;                 // npos+1 wraps to 0
+        index = value.find(',', startPos);
+    }
+    return uuids;
+}
+```
+
+Serializer (`ConvertUuidToString`) always appends `","` after every UUID.
+
+## Trigger Conditions
+
+1. **Data loss (live path).** Save paired-device UUIDs → config string ends
+   with `,` → load calls `ConvertStringToUuid` → last UUID missing.
+2. **Hang.** Any UUID list *without* a trailing comma (`"u1,u2"`, or a single
+   token with no comma) — `find` returns `npos`, `startPos` wraps to 0.
+
+Unaffected: empty input (early return).
+
+## Impact
+
+| Axis | Rating |
+|------|--------|
+| Trailing-comma form (`ConvertUuidToString` output) | Silent drop of last service UUID on paired-device restore |
+| No-trailing-comma form | Bluetooth service hang (DoS) |
+| Error returned | None |
+| Overall | **High** |
+
+## Minimal Counterexample
+
+```text
+ConvertUuidToString({uuid1, uuid2})  →  "u1,u2,"
+ConvertStringToUuid("u1,u2,")        →  [uuid1]          // uuid2 lost
+ConvertStringToUuid("u1,u2")         →  does not return  // npos wrap
+```
+
+## How PBT Detected This
+
+`pbt-native/classic_uuid_roundtrip_pbt_test.cpp` — comma-split loop extracted
+verbatim from `ConvertStringToUuid` (Uuid construction elided). Instrumented
+copy adds an iteration cap so the hang is a failure, not a stuck worker.
+
+| Property | Result |
+|----------|--------|
+| `TrailingCommaDropsLastUuid` | **FAIL** (`"uuid1,uuid2,"` → `["uuid1"]`) |
+| `NoTrailingCommaRecoversAllTokens` | **FAIL** (cap hit) |
+| `RecoversAllCommaSeparatedTokens` (`RC_GTEST_PROP`) | **FAIL**, shrunk to `["a"]` |
+
+```bash
+cmake --build pbt-native/build --target classic_uuid_pbt
+./pbt-native/build/classic_uuid_pbt
+```
+
+## Suggested Fix
+
+`npos`-terminated tokenizer:
+
+```cpp
+std::vector<Uuid> ClassicUtils::ConvertStringToUuid(const std::string &value)
+{
+    std::vector<Uuid> uuids;
+    if (value.empty()) { return uuids; }
+    size_t startPos = 0;
+    while (startPos < value.size()) {
+        size_t comma = value.find(',', startPos);
+        if (comma == std::string::npos) {
+            uuids.push_back(Uuid::ConvertFromString(value.substr(startPos)));
+            break;
+        }
+        uuids.push_back(Uuid::ConvertFromString(value.substr(startPos, comma - startPos)));
+        startPos = comma + 1;
+    }
+    return uuids;
+}
+```
+
+| After fix | Result |
+|---|---|
+| `"u1,u2,"` | `[u1, u2]` (empty trailing token ignored or empty Uuid — last real UUID kept) |
+| `"u1,u2"` | `[u1, u2]`, terminates |
+| `""` | still empty |
+
+## References
+
+- Bug: `classic_utils.cpp` (`ClassicUtils::ConvertStringToUuid`)
+- Serializer: `ClassicUtils::ConvertUuidToString` (always trailing comma)
+- Caller: `classic_adapter_properties.cpp` (`GetRemoteUuids` / `SetRemoteUuids`)
+- PBT: `pbt-native/classic_uuid_roundtrip_pbt_test.cpp`
+- Internal issue: `DTS2026063023525`
+3:["$","div",null,{"className":"mb-8","children":["$","$L7",null,{"content":"$8"}]}]
+4:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+5:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+6:["$","$L9",null,{"children":["$","$a",null,{"name":"Next.MetadataOutlet","children":"$@b"}]}]
+b:null

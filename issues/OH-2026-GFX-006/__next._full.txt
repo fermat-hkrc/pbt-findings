@@ -1,0 +1,147 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[39756,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+4:I[37457,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default"]
+b:I[68027,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"default",1]
+:HL["/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","style"]
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+0:{"P":null,"c":["","issues","OH-2026-GFX-006"],"q":"","i":false,"f":[[["",{"children":["issues",{"children":[["id","OH-2026-GFX-006","d",null],{"children":["__PAGE__",{}]}]}]},"$undefined","$undefined",16],[["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en","children":["$","body",null,{"className":"antialiased","style":{"background":"#0a0a0a","color":"#ededed"},"children":[["$","nav",null,{"className":"border-b border-[#262626] bg-[#0a0a0a]/80 backdrop-blur-sm sticky top-0 z-50","children":["$","div",null,{"className":"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8","children":["$","div",null,{"className":"flex items-center justify-between h-14","children":[["$","div",null,{"className":"flex items-center gap-8","children":[["$","$L2",null,{"href":"/","className":"text-lg font-bold tracking-tight text-white flex items-center gap-2","children":[["$","span",null,{"className":"text-blue-500","children":"◆"}],"PBT Findings"]}],["$","div",null,{"className":"hidden sm:flex items-center gap-1","children":[["$","$L2",null,{"href":"/","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Dashboard"}],["$","$L2",null,{"href":"/confirmed","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"Confirmed"}],["$","$L2",null,{"href":"/dts","className":"px-3 py-1.5 text-sm text-[#a3a3a3] hover:text-white hover:bg-[#1a1a1a] rounded-md transition-colors","children":"DTS"}]]}]]}],["$","a",null,{"href":"https://github.com/fermat-hkrc/pbt-findings","target":"_blank","rel":"noopener noreferrer","className":"text-sm text-[#a3a3a3] hover:text-white transition-colors flex items-center gap-1.5","children":[["$","svg",null,{"className":"w-4 h-4","fill":"currentColor","viewBox":"0 0 24 24","children":["$","path",null,{"d":"M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"}]}],"GitHub"]}]]}]}]}],["$","main",null,{"className":"flex-1","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":"$L5"}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]}]]}],{"children":["$L6",{"children":["$L7",{"children":["$L8",{},null,false,null]},null,false,"$@9"]},null,false,"$@9"]},null,false,null],"$La",false]],"m":"$undefined","G":["$b",["$Lc"]],"S":true,"h":null,"s":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"DkGiYDhQN2Q93LkAzZDrx"}
+e:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+f:"$Sreact.suspense"
+12:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"ViewportBoundary"]
+14:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"MetadataBoundary"]
+5:["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]
+6:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+7:["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+8:["$","$1","c",{"children":["$Ld",[["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true,"nonce":"$undefined"}]],["$","$Le",null,{"children":["$","$f",null,{"name":"Next.MetadataOutlet","children":"$@10"}]}]]}]
+11:[]
+9:"$W11"
+a:["$","$1","h",{"children":[null,["$","$L12",null,{"children":"$L13"}],["$","div",null,{"hidden":true,"children":["$","$L14",null,{"children":["$","$f",null,{"name":"Next.Metadata","children":"$L15"}]}]}],null]}]
+c:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/02c5qxhqu5mpb.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+d:["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-GFX-006"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: UpdateDrawingProperties permanent no-op (enum vs string list size)"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/graphic_graphic_2d","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"graphic_graphic_2d"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-31"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026073129863"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.cpp"}],["$","span","rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.h"}],["$","span","rosen/modules/2d_graphics/src/drawing/engine_adapter/impl_corecanvas/core_canvas.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/2d_graphics/src/drawing/engine_adapter/impl_corecanvas/core_canvas.cpp"}],"$L16"]}]]}]]}],"$L17","$undefined"]}]
+18:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+16:["$","span","rosen/modules/2d_graphics/src/drawing/draw/brush.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/2d_graphics/src/drawing/draw/brush.cpp"}]
+19:T1018,
+## Summary
+
+`DrawingConfig::UpdateDrawingProperties` compares
+`DrawingDisableFlag::COUNT` (42) to `gDrawingDisableFlagStr.size()` (41) and
+early-returns on mismatch — so **no** `drawing.disable*` param is ever applied
+and all flags stay `false`. The enum grew (`DISABLE_PARTICLE`) without a
+matching string key (`"disableParticle"`).
+
+Entire kill-switch surface is inert when `DRAWING_DISABLE_API` is compiled in.
+Not a crash. Default product builds that omit the define strip
+`UpdateDrawingProperties` / `IsDisabled` entirely. Confirmed and fixed by
+developers (`DTS2026073129863`).
+
+## Vulnerable Code
+
+`rosen/modules/2d_graphics/src/drawing/config/DrawingConfig.cpp`:
+
+```cpp
+int flagCount = static_cast<int>(DrawingDisableFlag::COUNT);  // 42
+
+std::vector<std::string> gDrawingDisableFlagStr = {
+    "disablePoint", …, "disablePathEffect"
+    // 41 entries — missing trailing enum DISABLE_PARTICLE
+};
+
+void UpdateDrawingProperties()
+{
+    if (flagCount != static_cast<int>(gDrawingDisableFlagStr.size())) { // 42 != 41
+        LOGE("… inconsistent");
+        return;  // always — never reads parameters
+    }
+    for (int i = 0; i < flagCount; i++) {
+        gDrawingDisableFlags[i] = GetBoolParameter("drawing." + gDrawingDisableFlagStr[i], false);
+    }
+}
+```
+
+| Side | Count |
+|------|--------|
+| Enum values before `COUNT` | **42** (`DISABLE_POINT` … `DISABLE_PATH_EFFECT`, `DISABLE_PARTICLE`) |
+| `gDrawingDisableFlagStr` | **41** (ends at `"disablePathEffect"`; **no** `"disableParticle"`) |
+
+Consumers: `core_canvas.cpp` / `brush.cpp` / … gate draw ops with
+`IsDisabled(...)` under `DRAWING_DISABLE_API`.
+
+Root cause: enum grew without a matching string → `COUNT > str.size()`; guard
+treats any mismatch as fatal for the whole update.
+
+## Trigger Conditions
+
+1. Build with `DRAWING_DISABLE_API` so `UpdateDrawingProperties` / `IsDisabled`
+   exist.
+2. Set any `drawing.disable*` syspara (e.g. `drawing.disablePoint=true`).
+3. `UpdateDrawingProperties()` early-returns (42 ≠ 41); `IsDisabled(*)` stays
+   false.
+
+## Impact
+
+| Path | Result |
+|------|--------|
+| Any `drawing.disable*` / intended runtime kill-switch | **Ignored** — flags stay default false |
+| `IsDisabled(*)` at draw sites | Always “not disabled” via this update path |
+| Only LOGE | Easy to miss |
+
+Honest limits:
+- Medium (Low–Medium): 100% no-op of a **debug/diagnostic** param surface when
+  the API is built; not crash, not default draw path if `#ifdef` off.
+- With the size bug even init never loads flags.
+- Counts verified: enum before `COUNT` = **42**; string table = **41** (missing
+  only `disableParticle`).
+
+## Minimal Counterexample
+
+| Step | Result |
+|------|--------|
+| Set `drawing.disablePoint=true` | param store true |
+| `UpdateDrawingProperties()` | early `return` (42 ≠ 41) |
+| `IsDisabled(DISABLE_POINT)` | **false** (expected true) |
+
+## How PBT Detected This
+
+`pbt-native/drawingconfig_isdisabled_pbt_test`:
+
+| Test | Result |
+|------|--------|
+| `ParamSetTrueThenUpdateDisablesFlag` | **FAIL** at `i=0` |
+| ValidFlag / backing vector / deterministic | PASS (always-false defaults) |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target drawingconfig_isdisabled_pbt_test
+./pbt-native/build/drawingconfig_isdisabled_pbt_test --gtest_filter='*ParamSet*'
+```
+
+## Suggested Fix
+
+Append the missing key in enum order (after path effect):
+
+```cpp
+    "disableBlender",
+    "disablePathEffect",
+    "disableParticle",   // DISABLE_PARTICLE — was missing
+};
+```
+
+Verify `gDrawingDisableFlagStr.size() == 42`. After fix:
+`ParamSetTrueThenUpdateDisablesFlag` → PASS for all `i`.
+
+Optional harden: `static_assert` on sizes, or update only
+`min(flagCount, str.size())` instead of aborting all flags.
+
+## References
+
+- Bug: `DrawingConfig.cpp` (`UpdateDrawingProperties`, `gDrawingDisableFlagStr`);
+  `DrawingConfig.h` (`DrawingDisableFlag`)
+- Consumers: `core_canvas.cpp`, `brush.cpp`, … (`IsDisabled` under
+  `DRAWING_DISABLE_API`)
+- PBT: `pbt-native/drawingconfig_isdisabled_pbt_test.cpp`
+- Internal issue: `DTS2026073129863`
+17:["$","div",null,{"className":"mb-8","children":["$","$L18",null,{"content":"$19"}]}]
+13:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+10:null
+15:[["$","title","0",{"children":"PBT Findings — Property-Based Testing Bug Tracker"}],["$","meta","1",{"name":"description","content":"Security vulnerabilities and bugs discovered through Property-Based Testing."}]]

@@ -1,0 +1,130 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T10ae,
+## Summary
+
+`RSColor::FromBgraInt` decodes a `uint32_t` using a union whose bit-field order is reversed relative to how `AsBgraInt` encodes it. Every channel is therefore swapped on the round-trip `FromBgraInt(AsBgraInt(c))`: alpha↔blue and red↔green. Any code that serializes a color with `AsBgraInt()` and reads it back with `FromBgraInt()` gets a completely wrong color.
+
+## Contract
+
+The serialize-then-deserialize law must hold losslessly:
+
+> `FromBgraInt(AsBgraInt(c)) == c` for all `RSColor` instances.
+
+`AsBgraInt` and `FromBgraInt` are an inverse pair; both define the same BGRA bit layout.
+
+## Vulnerable Code
+
+`rosen/modules/render_service_base/src/common/rs_color.cpp`.
+
+`AsBgraInt` (line 292) encodes:
+
+```cpp
+return (alpha) | (red << 8) | (green << 16) | (blue << 24);
+```
+
+Bit layout: `[0:7]=alpha, [8:15]=red, [16:23]=green, [24:31]=blue`
+
+`FromBgraInt` (line 310) decodes with a reversed union field order:
+
+```cpp
+union {
+    struct {
+        uint8_t blu_ : 8;   // bits[0:7]   → reads alpha (WRONG: should be blue)
+        uint8_t gre_ : 8;   // bits[8:15]  → reads red   (WRONG: should be green)
+        uint8_t red_ : 8;   // bits[16:23] → reads green (WRONG: should be red)
+        uint8_t alp_ : 8;   // bits[24:31] → reads blue  (WRONG: should be alpha)
+    };
+    uint32_t bgra_;
+} color;
+color.bgra_ = bgra;
+return RSColor(color.red_, color.gre_, color.blu_, color.alp_);
+```
+
+## Root Cause
+
+The union bit-fields `blu_, gre_, red_, alp_` are laid out low-to-high, so the first-declared field occupies bits `[0:7]`. `AsBgraInt` puts `alpha` in `[0:7]`, but `FromBgraInt`'s first field is `blu_`, so `blu_` reads what `AsBgraInt` wrote as `alpha`. Every channel is consequently swapped:
+
+| Union field | Reads bits | Gets | Should get |
+|---|---|---|---|
+| `blu_` | [0:7] | alpha | blue |
+| `gre_` | [8:15] | red | green |
+| `red_` | [16:23] | green | red |
+| `alp_` | [24:31] | blue | alpha |
+
+## Minimal Counterexample
+
+Minimal input: `R=0, G=0, B=1, A=0` (shrunk from a random 4-tuple in 8 tests).
+
+```cpp
+RC_ASSERT(decoded.GetBlue() == static_cast<int16_t>(b))
+// Expands to: 0 == 1
+```
+
+| Channel | Expected | Got |
+|---|---|---|
+| Red | 0 | 0 (green) |
+| Green | 0 | 0 (red) |
+| Blue | 1 | 0 (alpha) |
+| Alpha | 0 | 1 (blue) |
+
+Reproduce the exact RapidCheck run:
+
+```bash
+RC_PARAMS="reproduce=BwhUTN0bs9mcCdmchBlQU9iQnJXYS9WduRGVylGc43w1f72+4EF+Nc93utPORhfDX_tb7jTU43w1f72+4EFgBAACHAAAAAA" \
+  rs_color_bgra_pbt_test --gtest_filter=RSColorBgraPBT.BgraRoundTrip
+```
+
+## How PBT Detected It
+
+Detected via algebraic round-trip property `RSColorBgraPBT.BgraRoundTrip`: serialize-then-deserialize must be the identity. Because every channel is swapped, the property fails for any input where adjacent channels differ.
+
+## Impact
+
+- Silent data corruption on all BGRA color round-trips
+- Alpha↔blue and red↔green swaps on every encode/decode cycle
+- BGRA is commonly used in graphics buffer/pixel formats; any path that writes a color via `AsBgraInt()` then reads it back via `FromBgraInt()` produces a completely wrong color, with no crash or error signal
+
+## Suggested Fix
+
+Reverse the union field order to match `AsBgraInt`'s bit layout:
+
+```cpp
+RSColor RSColor::FromBgraInt(uint32_t bgra)
+{
+    union {
+        struct {
+            uint8_t alp_ : 8;   // bits[0:7]   = alpha (matches AsBgraInt)
+            uint8_t red_ : 8;   // bits[8:15]  = red
+            uint8_t gre_ : 8;   // bits[16:23] = green
+            uint8_t blu_ : 8;   // bits[24:31] = blue
+        };
+        uint32_t bgra_;
+    } color;
+    color.bgra_ = bgra;
+    return RSColor(color.red_, color.gre_, color.blu_, color.alp_);
+}
+```
+
+## Verification
+
+Confirmed by:
+- the round-trip law `FromBgraInt(AsBgraInt(c)) == c` violated for every channel
+- the explicit bit-layout mismatch between `AsBgraInt` (line 292) and `FromBgraInt` (line 310)
+- PBT counterexample shrunken to `R=0, G=0, B=1, A=0`
+- upstream fix under internal issue `DTS2026062701168`
+
+## References
+
+- Bug: `rosen/modules/render_service_base/src/common/rs_color.cpp:310` (`RSColor::FromBgraInt`)
+- Encoder: `rosen/modules/render_service_base/src/common/rs_color.cpp:292` (`RSColor::AsBgraInt`)
+- Regression test: `pbt-native/rs_color_bgra_pbt_test.cpp` — `RSColorBgraPBT.BgraRoundTrip`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-GFX-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: RSColor::FromBgraInt union field-order mismatch with AsBgraInt corrupts every channel on BGRA round-trip"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/graphic_graphic_2d","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"graphic_graphic_2d"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-06-27"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"rosen/modules/render_service_base/src/common/rs_color.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026062701168"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","rosen/modules/render_service_base/src/common/rs_color.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"rosen/modules/render_service_base/src/common/rs_color.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

@@ -1,0 +1,141 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T131a,
+## Summary
+
+`WindowHelper::IsAspectRatioSatisfiedWithSizeLimits` subtracts the decor frame
+from size-limit mins/maxes with bare `uint32_t` arithmetic. When
+`minWidth_`/`minHeight_` are below the decor frame (default mins = 1), the
+subtract underflows, the achievable ratio band inverts, and **every** finite
+positive ratio is rejected. Caller `WindowController::SetAspectRatio` then
+returns `WM_ERROR_INVALID_PARAM`.
+
+Same product already saturates this subtract in `WindowLimits::Clip`
+(`safeSub`). Empty limits / near-zero ratio still short-circuit to `true` (by
+design). Confirmed and fixed by developers (`DTS2026072347788`).
+
+## Vulnerable Code
+
+`utils/include/window_helper.h` — `IsAspectRatioSatisfiedWithSizeLimits` (~670):
+
+```cpp
+uint32_t winFrameW = static_cast<uint32_t>(WINDOW_FRAME_WIDTH * vpr) * 2;
+uint32_t winFrameH = static_cast<uint32_t>(WINDOW_FRAME_WIDTH * vpr) +
+    static_cast<uint32_t>(WINDOW_TITLE_BAR_HEIGHT * vpr);
+uint32_t maxWidth  = sizeLimits.maxWidth_  - winFrameW;  // bare uint32 sub
+uint32_t minWidth  = sizeLimits.minWidth_  - winFrameW;  // underflows when min < frame
+uint32_t maxHeight = sizeLimits.maxHeight_ - winFrameH;
+uint32_t minHeight = sizeLimits.minHeight_ - winFrameH;
+float maxRatio = static_cast<float>(maxWidth)  / static_cast<float>(minHeight);
+float minRatio = static_cast<float>(minWidth)  / static_cast<float>(maxHeight);
+if (maxRatio < ratio || ratio < minRatio) {
+    return false;
+}
+```
+
+Caller: `WindowController::SetAspectRatio` (`wmserver/src/window_controller.cpp`).
+
+Root cause: no saturating subtract. When `min* < winFrame*`, unsigned wrap makes
+`maxRatio < minRatio`, so every finite positive ratio fails.
+
+## Trigger Conditions
+
+1. Size limits still have mins below the decor frame (default
+   `minWidth_ = minHeight_ = 1`; decor at `vpr ≥ 1` is W ≥ 10, H ≥ 53 from
+   `WINDOW_FRAME_WIDTH = 5`, `WINDOW_TITLE_BAR_HEIGHT = 48`).
+2. App calls `SetAspectRatio` with a normal ratio (e.g. `1.0`).
+3. Bare decor subtract wraps; inverted band rejects the ratio →
+   `WM_ERROR_INVALID_PARAM`.
+
+Partial mask: once layout raises mins above the decor frame, bare subtract
+stops wrapping and agrees with a saturating oracle. Bug remains on the
+default / small-min window.
+
+## Impact
+
+- **`SetAspectRatio` rejects valid ratios** while updated limits still have mins
+  below decor (default / early / small-min paths).
+- After underflow the ratio band is inverted — not only exotic ratios fail.
+- Medium: wrong API bool + invalid-param to app; no crash.
+
+## Minimal Counterexample
+
+```
+limits: default { max = INT32_MAX, min = 1 }
+vpr:    1.0
+ratio:  1.0
+
+winFrameW = 10, winFrameH = 53
+
+Production:
+  minWidth  = 1 - 10  → 4294967287   // wrap
+  minHeight = 1 - 53  → 4294967244
+  maxRatio  ≈ maxWidth / minHeight ≈ 0.5
+  minRatio  ≈ minWidth / maxHeight ≈ 2.0
+  // inverted band → ratio 1.0 rejected → false
+
+Expected (saturating sub):
+  content mins → 0 → maxRatio = +∞, minRatio = 0 → ratio 1.0 accepted → true
+```
+
+## How PBT Detected This
+
+`pbt-native/aspect_ratio_pbt_test`:
+
+| Property | Result |
+|----------|--------|
+| `DefaultLimitsAcceptsUnitRatio` | **FAIL** (`false == true`) |
+| `UnderflowRejectsValidRatio` | **FAIL** |
+| `MatchesOracle` | **FAIL** |
+| `LargeMinsAgreeWithOracle` | PASS |
+| `EmptyOrZeroRatioAlwaysTrue` | PASS |
+
+```bash
+cmake -B pbt-native/build pbt-native
+cmake --build pbt-native/build -j --target aspect_ratio_pbt_test
+./pbt-native/build/aspect_ratio_pbt_test \
+  --gtest_filter='AspectRatioPBT.DefaultLimitsAcceptsUnitRatio:AspectRatioPBT.UnderflowRejectsValidRatio'
+```
+
+## Suggested Fix
+
+Reuse `WindowLimits::Clip`'s saturating subtract; guard zero content extent
+before divide:
+
+```cpp
+auto safeSub = [](uint32_t base, uint32_t dec) -> uint32_t {
+    return (dec >= base) ? 0u : base - dec;
+};
+uint32_t maxWidth  = safeSub(sizeLimits.maxWidth_,  winFrameW);
+uint32_t minWidth  = safeSub(sizeLimits.minWidth_,  winFrameW);
+uint32_t maxHeight = safeSub(sizeLimits.maxHeight_, winFrameH);
+uint32_t minHeight = safeSub(sizeLimits.minHeight_, winFrameH);
+if (maxWidth == 0 || maxHeight == 0) {
+    return false;  // no positive content box
+}
+float maxRatio = (minHeight == 0)
+    ? std::numeric_limits<float>::infinity()
+    : static_cast<float>(maxWidth) / static_cast<float>(minHeight);
+float minRatio = static_cast<float>(minWidth) / static_cast<float>(maxHeight);
+```
+
+After fix: `DefaultLimitsAcceptsUnitRatio`, `UnderflowRejectsValidRatio`,
+`MatchesOracle` → PASS; empty/zero-ratio and large-min props stay green.
+
+## References
+
+- Bug: `utils/include/window_helper.h`
+  (`WindowHelper::IsAspectRatioSatisfiedWithSizeLimits`)
+- Caller: `wmserver/src/window_controller.cpp` (`SetAspectRatio`)
+- Sibling saturate: `WindowLimits::Clip` in `interfaces/innerkits/wm/wm_common.h`
+- PBT: `pbt-native/aspect_ratio_pbt_test`
+- Internal issue: `DTS2026072347788`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WM-001"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-191"," — Integer Underflow (Wrap or Wraparound)"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: IsAspectRatioSatisfiedWithSizeLimits decor uint32 underflow rejects valid ratios"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/window_window_manager","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"window_window_manager"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-23"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"utils/include/window_helper.h"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026072347788"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","utils/include/window_helper.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"utils/include/window_helper.h"}],["$","span","wmserver/src/window_controller.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wmserver/src/window_controller.cpp"}],["$","span","interfaces/innerkits/wm/wm_common.h",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"interfaces/innerkits/wm/wm_common.h"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

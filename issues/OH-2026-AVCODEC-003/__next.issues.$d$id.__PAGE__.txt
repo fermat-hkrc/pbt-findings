@@ -1,0 +1,108 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tdba,
+## Summary
+
+`ValuesListTag::ParseAttributes` parses HLS `#EXTINF:duration,title` format,
+splitting on the comma between duration and title. The DURATION arm correctly
+uses `substr(0, pos)` (excludes the comma), but the TITLE arm uses
+`substr(pos)` (includes the comma). The result is that every titled segment’s
+TITLE attribute starts with a leading comma (`",Opening"` instead of
+`"Opening"`). Not High: metadata only; duration parsing is correct; playback
+may still work with noisy titles. Confirmed and fixed by developers
+(`DTS2026081713997`).
+
+## Vulnerable Code
+
+`services/media_engine/plugins/source/http_source/hls/hls_tags.cpp` —
+`ValuesListTag::ParseAttributes` (~319):
+
+```cpp
+void ValuesListTag::ParseAttributes(const std::string& field)
+{
+    auto pos = field.find(',');
+    std::shared_ptr<Attribute> attr;
+    if (pos != std::string::npos) {
+        attr = std::make_shared<Attribute>("DURATION", field.substr(0, pos));  // excludes ','
+        if (attr) { AddAttribute(attr); }
+        attr = std::make_shared<Attribute>("TITLE", field.substr(pos));         // includes ',' ← BUG
+        if (attr) { AddAttribute(attr); }
+    }
+}
+```
+
+Sibling (correct): DURATION’s `substr(0, pos)` stops before the comma.
+BUG: TITLE’s `substr(pos)` starts **at** the comma.
+
+Contract: `#EXTINF:duration,title` — TITLE must start **after** the comma,
+matching DURATION’s left split.
+
+## Trigger Conditions
+
+1. HLS `#EXTINF` tag contains a titled segment (`"10.0,Opening"`).
+2. `ParseAttributes` runs to split duration from title.
+3. TITLE attribute value is built from `substr(pos)` (includes comma).
+
+Untitled segments or missing comma (broken EXTINF) are unaffected.
+
+## Impact
+
+- Every titled segment’s TITLE attribute starts with a leading comma.
+- Players / DFX that read EXTINF TITLE see `",Opening"` instead of `"Opening"`.
+- Metadata noise — title may be wrong or concatenated incorrectly downstream.
+- Medium: silent wrong metadata; not crash/OOB; duration arm correct.
+
+## Minimal Counterexample
+
+| `field` | Expected TITLE | Actual TITLE |
+|---------|----------------|--------------|
+| `"10.0,Opening"` | `Opening` | `,Opening` |
+| `"5,"` | empty | `,` |
+| `"10.0"` (no comma) | (no TITLE attr) | OK |
+
+## How PBT Detected This
+
+`pbt-native/new_bugs_pbt_test.cpp` — links the REAL `hls_tags.cpp` (**not** a
+model):
+
+| Check | Result |
+|-------|--------|
+| `ValuesListTag TITLE` — title starts after comma | **FAIL** (`",Opening"` vs `"Opening"`) |
+| Sibling oracle: DURATION `substr(0, pos)` is correct | PASS |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target new_bugs_pbt_test
+./pbt-native/build/new_bugs_pbt_test
+```
+
+## Suggested Fix
+
+Skip the comma in TITLE (`substr(pos + 1)`) matching DURATION’s split logic:
+
+```diff
+         attr = std::make_shared<Attribute>("DURATION", field.substr(0, pos));
+         if (attr) {
+             AddAttribute(attr);
+         }
+-        attr = std::make_shared<Attribute>("TITLE", field.substr(pos));  // keeps ','
++        attr = std::make_shared<Attribute>("TITLE", field.substr(pos + 1)); // skip ','
+```
+
+After fix: `"10.0,Opening"` → DURATION=`"10.0"`, TITLE=`"Opening"`; `"5,"` →
+TITLE=`""`.
+
+## References
+
+- Bug: `hls_tags.cpp` (`ValuesListTag::ParseAttributes` TITLE includes comma)
+- Same class: OH-2026-AVCODEC-002 (UriDecode off-by-one — sibling `substr(0, pos)` pattern)
+- PBT: `pbt-native/new_bugs_pbt_test.cpp`
+- Internal issue: `DTS2026081713997`0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-AVCODEC-003"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: ValuesListTag::ParseAttributes TITLE includes the leading comma"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_av_codec","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_av_codec"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-17"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/media_engine/plugins/source/http_source/hls/hls_tags.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026081713997"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/media_engine/plugins/source/http_source/hls/hls_tags.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/media_engine/plugins/source/http_source/hls/hls_tags.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

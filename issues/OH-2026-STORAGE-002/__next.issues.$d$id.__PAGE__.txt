@@ -1,0 +1,136 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T114d,
+## Summary
+
+`OHOS::StorageDaemon::StringToUint32` writes a `uint32_t &` out-param but
+parses through a **signed `int`**: `StrToInt`, then reject
+`value >= INT32_MAX`. Two independent cuts: a fencepost that drops
+`INT32_MAX` (`2147483647` fits in both types, `>=` excludes it), and the
+wrong parser — everything above `INT32_MAX` (including `UINT32_MAX`) never
+survives `StrToInt`. Accepted set is `[0, INT32_MAX)` while the public
+header (`file_utils.h:51`) promises `uint32_t`. Same-file sibling
+`StringToBool` parses the type it writes. Confirmed and fixed by developers
+(`DTS2026082537775`).
+
+## Vulnerable Code
+
+`services/storage_daemon/utils/file_utils.cpp` (430–451):
+
+```cpp
+bool StringToUint32(const std::string &str, uint32_t &num)
+{
+    if (str.empty()) {
+        return false;
+    }
+    if (!IsNumericStr(str)) {
+        return false;
+    }
+
+    int value;
+    if (!StrToInt(str, value)) {          // signed parse behind uint contract
+        return false;
+    }
+    if (value < 0 || value >= INT32_MAX) { // drops INT32_MAX (fencepost)
+        return false;
+    }
+    num = static_cast<uint32_t>(value);
+    return true;
+}
+```
+
+`IsNumericStr` only says "digits"; `StrToInt` is a signed parser that cannot
+represent the upper half of the out-param's type. Changing `>=` to `>` fixes
+only the fencepost — `"4294967295"` still dies inside `StrToInt`.
+
+## Trigger Conditions
+
+1. `sdc.cpp` parses CLI tokens into `uint32_t userId` / `uint32_t flags`
+   (`PrepareUserDirs` `:62-66`, `DestroyUserSpace`, `UpdateUserAuth`, …):
+   `false` → `"Parameter input error"` / `-EINVAL`.
+2. Same TU `ReadDigitDir` (`:530`) skips a directory name when the parse
+   fails.
+3. Any `flags` bit at or above bit 31, or any caller using the public header
+   as a general uint32 parser, is silently rejected.
+
+Live userId/flags callers (`userId ∈ [0, 10738]`, `CRYPTO_FLAG_EL1..EL5` =
+1, 2, 4, 8, 16) stay below the cut — an API domain lie, not a demonstrated
+field crash.
+
+## Impact
+
+| Witness | Input | Actual | Expected |
+|---|---|---|---|
+| Fencepost | `"2147483647"` | `false`, out-param unchanged | `true`, `INT32_MAX` |
+| Neighbor | `"2147483646"` | `true` | `true` |
+| uint32 max | `"4294967295"` | `false` (`StrToInt` fails) | `true`, `UINT32_MAX` |
+
+Valid `uint32` decimals in the upper half are rejected with no error
+distinction from malformed input; the CLI reports a parameter error and
+`ReadDigitDir` silently skips entries. Medium: silent wrong result, no crash
+or OOB.
+
+## How PBT Detected This
+
+`services/storage_daemon/utils/test/string_to_uint32_pbt_test.cpp` — links
+the REAL `file_utils.cpp` (not a model). Oracle: `to_string` /
+`std::from_chars` on `uint32_t`.
+
+| Property | Result |
+|---|---|
+| `UserIdRangeToStringRoundTrip` (`[0, 10738]`) | PASS |
+| `CryptoFlagsToStringRoundTrip` | PASS |
+| `Uint32ToStringRoundTrip` | **FAIL** `"2147483647"` |
+| `AgreesWithFromCharsOnDecimal` | **FAIL** same witness |
+| `EmptyAndNonNumericRejected` | PASS |
+| `regression_int32_max` / `regression_uint32_max` | FAIL |
+
+```bash
+# serial reconfirm
+PBT_TEST_JOBS=1 ./string_to_uint32_pbt_test
+```
+
+## Suggested Fix
+
+Parse as unsigned; keep the existing `empty` / `IsNumericStr` gates:
+
+```diff
+-    int value;
+-    if (!StrToInt(str, value)) {
+-        LOGE("... String to int convert failed");
++    errno = 0;
++    char *end = nullptr;
++    unsigned long val = strtoul(str.c_str(), &end, 10);
++    if (end == str.c_str() || *end != '\0' || errno == ERANGE || val > UINT32_MAX) {
++        LOGE("... value out of range");
+         return false;
+     }
+-    if (value < 0 || value >= INT32_MAX) {
+-        LOGE("... value out of range");
+-        return false;
+-    }
+-    num = static_cast<uint32_t>(value);
++    num = static_cast<uint32_t>(val);
+```
+
+(needs `<cerrno>` / `<cstdlib>` if not already pulled in). After the fix:
+`"2147483647"` / `"4294967295"` succeed; userIds and flags `1..16`
+unchanged; empty / non-numeric still `false`.
+
+## References
+
+- Bug: `file_utils.cpp:430-451`; header contract: `file_utils.h:51`
+- Sibling (typed parse, same file): `StringToBool` `:454`
+- Not this ticket: `ConvertStringToInt32` (`string_utils.cpp:311` — signed, own fencepost)
+- Callers: `sdc.cpp:62-66`; `ReadDigitDir` `file_utils.cpp:530`
+- PBT: `services/storage_daemon/utils/test/string_to_uint32_pbt_test.cpp`
+- Internal issue: `DTS2026082537775` (fixed in internal system; this fork may still show pre-fix code)
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-STORAGE-002"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-682"," — Incorrect Calculation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: StringToUint32 parses through signed int and cuts at INT32_MAX"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/filemanagement_storage_service","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"filemanagement_storage_service"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-25"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"services/storage_daemon/utils/file_utils.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082537775"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","services/storage_daemon/utils/file_utils.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/storage_daemon/utils/file_utils.cpp"}],["$","span","services/storage_daemon/client/sdc.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"services/storage_daemon/client/sdc.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

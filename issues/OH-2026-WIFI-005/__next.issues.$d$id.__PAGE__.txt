@@ -1,0 +1,96 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Tb61,
+## Summary
+
+DNS-SD TXT records are packed as `[len][key][=value]…`. `RemoveData` copies
+the stored key at the cursor into `tmp`, then matches with
+
+```cpp
+std::string tmp(dataStr, aDataStart + 1, key.length());
+std::transform(tmp.begin(), tmp.end(), tmp.begin(), ::tolower);
+if (dataStr == tmp) {   // BUG: entire packed blob vs the key-length slice
+```
+
+`dataStr` is the **entire** packed blob, so the equality is never true
+(unless the blob is exactly the key). Consequences:
+
+- `RemoveData` always returns `-1` — public remove never matches
+- `SetRecord` upsert (`wifi_p2p_dns_txt_record.cpp:124`: remove first, else
+  append) never replaces → duplicate key entries accumulate
+  (`SetRecord("a",""); SetRecord("a","") → KeyNum()==2`, expected 1)
+
+The match should be `key` vs `tmp` (the already-isolated, already-lowered
+slice), not blob vs `tmp`. In-tree producer
+(`WifiP2PDnsSdServiceInfo::Create` walking a `std::map`) never duplicates
+keys itself, which masks the bug on the default path.
+
+Confirmed and fixed under `DTS2026082741568` (internal DTS system).
+
+## Vulnerable Code
+
+```cpp
+for (int index = 0; aDataStart < data.size(); ++index) {
+    unsigned long aDataLength = data[aDataStart];
+    ...
+    std::string tmp(dataStr, aDataStart + 1, key.length());
+    std::transform(tmp.begin(), tmp.end(), tmp.begin(), ::tolower);
+    if (dataStr == tmp) { ... return index; }   // whole blob == key slice: never
+    aDataStart += (aDataLength + 1) & 0xff;
+}
+```
+
+## Trigger Conditions
+
+Any `WifiP2PDnsTxtRecord::RemoveData(key)` on a record that contains the key,
+and any `SetRecord` upsert of an existing key (public remove/upsert API;
+JS/native P2P service-info paths).
+
+## Impact
+
+Medium — the public remove/upsert path never matches; duplicate entries on
+repeated `SetRecord`. No crash.
+
+## Minimal Counterexample
+
+```cpp
+rec.SetRecord("a", "");
+rec.RemoveData("a");   // -1, expected 0
+rec.SetRecord("a", "");
+rec.KeyNum();          // 2, expected 1
+```
+
+## How PBT Detected This
+
+`pbt-native/removedata_pbt_test.cpp` against the real
+`wifi_p2p_dns_txt_record.cpp`. Reference oracle — the header contract
+("remove the corresponding data based on the key; success = index, else
+-1") plus the upsert invariant `SetRecord∘SetRecord(k,·) ⇒ KeyNum()==1`;
+both FAIL, shrinking to a single `"a"` key.
+
+## Suggested Fix
+
+Compare the isolated slice, with the argument folded the same way:
+
+```diff
+-    if (dataStr == tmp) {
++    std::string keyLower(key);
++    std::transform(keyLower.begin(), keyLower.end(), keyLower.begin(), ::tolower);
++    if (keyLower == tmp) {
+```
+
+## References
+
+- Bug: `wifi_p2p_dns_txt_record.cpp` `WifiP2PDnsTxtRecord::RemoveData` (~73–100)
+- Upsert caller: `SetRecord` (~124)
+- In-tree producer: `WifiP2PDnsSdServiceInfo::Create` (`wifi_p2p_dns_sd_service_info.cpp:49–50`)
+- Internal issue: `DTS2026082741568` (confirmed and fixed in the internal DTS system)
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WIFI-005"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-480"," — Use of Incorrect Operator"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: WifiP2PDnsTxtRecord::RemoveData compares the whole buffer to the key slice"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_wifi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_wifi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-27"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"wifi/services/wifi_standard/wifi_framework/wifi_manage/wifi_p2p/wifi_p2p_dns_txt_record.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026082741568"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","wifi/services/wifi_standard/wifi_framework/wifi_manage/wifi_p2p/wifi_p2p_dns_txt_record.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/services/wifi_standard/wifi_framework/wifi_manage/wifi_p2p/wifi_p2p_dns_txt_record.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

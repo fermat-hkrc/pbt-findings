@@ -1,0 +1,133 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:T1029,
+## Summary
+
+`MessageQueue::DeleteMessageFromQueue` walks the timer list and unlinks every
+node whose `messageName` matches. The loop advances **twice** on a hit, so the
+node after a deleted match is never tested. One isolated match is removed.
+**Two or more consecutive same-name nodes** leave a residue. The function
+always returns `true`.
+
+`StopTimer(name)` is this delete. After it returns, no queued message with
+that name may remain, and every other message keeps its time order.
+
+Confirmed and fixed under `DTS2607070006622`.
+
+## Vulnerable Code
+
+`wifi/base/state_machine/src/message_queue.cpp` — `DeleteMessageFromQueue`
+(~105–130):
+
+```cpp
+InternalMessagePtr pCurrent = pTop;
+while (pCurrent != nullptr) {
+    InternalMessagePtr pPrev = pCurrent;      // predecessor = this node
+    pCurrent = pCurrent->GetNextMsg();        // look at the *next* node
+    if ((pCurrent != nullptr) && (pCurrent->GetMessageName() == messageName)) {
+        InternalMessagePtr pNextMsg = pCurrent->GetNextMsg();
+        pPrev->SetNextMsg(pNextMsg);
+        MessageManage::GetInstance().ReclaimMsg(pCurrent);
+        pCurrent = pNextMsg;                  // advance again — skip pNextMsg
+    }
+}
+```
+
+The loop never tests the node it starts an iteration on. After a delete the
+next iteration starts **on** the successor, then immediately walks off it.
+
+`A → X1 → X2 → B`, delete `X`:
+
+| Iter | `pPrev` | `pCurrent` | Action | List |
+|------|---------|------------|--------|------|
+| 1 | `A` | `X1` | unlink `X1`, `pCurrent = X2` | `A → X2 → B` |
+| 2 | `X2` | `B` | `X2` never tested | `A → X2 → B` |
+
+Non-adjacent matches still work: after one delete the next node is not a
+match, so the extra advance does not skip another hit.
+
+## Trigger Conditions
+
+`Handler` builds a `MessageQueue` only under `OHOS_ARCH_LITE`. Non-lite uses
+`WifiEventHandler::RemoveAsyncTask` — this function is not on that path.
+
+On lite, `StopTimer(name)` hits this when two or more still-queued messages
+with that name sit **next to each other**. `AddMessageToQueue` inserts
+equal-time messages at the head, so a second `StartTimer` of the same name
+while the first is still queued makes a consecutive run.
+
+Not a crash.
+
+## Impact
+
+- A stopped timer name can still fire: `GetNextMessage` returns the leftover
+  same-name node.
+- Other names keep their relative order; only the skipped sibling is wrong.
+- High: live lite `StopTimer` path, always reports success.
+
+## Minimal Counterexample
+
+```cpp
+MessageQueue q;
+q.AddMessageToQueue(mk('A', 1), 1);
+q.AddMessageToQueue(mk('X', 2), 2);
+q.AddMessageToQueue(mk('X', 3), 3);
+q.AddMessageToQueue(mk('B', 4), 4);
+q.DeleteMessageFromQueue('X');
+// expected GetNext: A, B
+// actual:           A, X, B
+```
+
+## How PBT Detected This
+
+`pbt-native/message_queue_delete_pbt_test.cpp` (real `message_queue.cpp`).
+Oracle: a vector that inserts the same way `AddMessageToQueue` does, then
+erases every item with that name.
+
+| Property | Before |
+|----------|--------|
+| `DeleteRemovesAllMessagesWithThatNameAndPreservesOthers` | FAIL |
+| `MixedAddDeleteGetMatchesSimpleModel` | FAIL |
+| `ConsecutiveSameNameDeletesLeaveNoResidue` | FAIL |
+
+## Suggested Fix
+
+Carry a real predecessor. Advance once per node. Handle the head in the same
+loop (`pPrev == nullptr`):
+
+```cpp
+InternalMessagePtr pCurrent = pTop;
+InternalMessagePtr pPrev = nullptr;
+while (pCurrent != nullptr) {
+    if (pCurrent->GetMessageName() == messageName) {
+        InternalMessagePtr pNextMsg = pCurrent->GetNextMsg();
+        if (pPrev == nullptr) {
+            pMessageQueue = pNextMsg;
+        } else {
+            pPrev->SetNextMsg(pNextMsg);
+        }
+        MessageManage::GetInstance().ReclaimMsg(pCurrent);
+        pCurrent = pNextMsg;
+    } else {
+        pPrev = pCurrent;
+        pCurrent = pCurrent->GetNextMsg();
+    }
+}
+return true;
+```
+
+## References
+
+- Bug: `wifi/base/state_machine/src/message_queue.cpp` — `DeleteMessageFromQueue` (~105–130)
+- Caller: `state_machine.cpp` `StopTimer` (~284–288); `handler.cpp` (~249–261, lite)
+- PBT: `pbt-native/message_queue_delete_pbt_test.cpp`
+- Internal issue: `DTS2607070006622`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-WIFI-004"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-670"," — Always-Incorrect Control Flow Implementation"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: DeleteMessageFromQueue skips the next node after a delete"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/communication_wifi","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"communication_wifi"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-07-07"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"wifi/base/state_machine/src/message_queue.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2607070006622"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","wifi/base/state_machine/src/message_queue.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"wifi/base/state_machine/src/message_queue.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null

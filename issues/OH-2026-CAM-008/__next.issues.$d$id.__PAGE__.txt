@@ -1,0 +1,119 @@
+1:"$Sreact.fragment"
+2:I[22016,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],""]
+3:I[88849,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js","/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js"],"default"]
+8:I[97367,["/pbt-findings/_next/static/chunks/0muyctmej7wyy.js","/pbt-findings/_next/static/chunks/0t2xr05rlu96l.js"],"OutletBoundary"]
+9:"$Sreact.suspense"
+:HL["/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","style"]
+4:Te4c,
+## Summary
+
+`CaptureSession::GetZoomRatioRange` walks `OHOS_ABILITY_SCENE_ZOOM_CAP` as
+fixed `(mode, min, max)` triples (`step = 3`) but bounds only `i < item.count`,
+then always reads `i32[i+1]` / `[i+2]` — including the debug log. Short or
+non-multiple-of-3 count → heap **OOB read**.
+
+Same file, same offsets: `GetRAWZoomRatioRange` already
+`CHECK_BREAK_ELOG(i + maxOffset >= item.count, …)` before those reads.
+Not High: well-formed triples OK. Orthogonal to moon FOV look-ahead and
+pair-walk tickets.
+
+Confirmed and fixed by developers (`DTS2026080813622`).
+
+## Vulnerable Code
+
+`frameworks/native/camera/base/src/session/capture_session.cpp` —
+`GetZoomRatioRange` (~3853–3864) vs `GetRAWZoomRatioRange` (~3793–3800):
+
+```cpp
+// GetZoomRatioRange — BUG
+for (uint32_t i = 0; i < item.count; i += step) {
+    MEDIA_INFO_LOG("… min: %{public}d, max: %{public}d",
+        item.data.i32[i],
+        item.data.i32[i + minOffset],
+        item.data.i32[i + maxOffset]);  // no i+2 < count
+    if (GetFeaturesMode().GetFeaturedMode() == item.data.i32[i]) {
+        minZoom = item.data.i32[i + minOffset] / factor;
+        maxZoom = item.data.i32[i + maxOffset] / factor;
+        break;
+    }
+}
+
+// GetRAWZoomRatioRange — OK (same file)
+for (uint32_t i = 0; i < item.count; i += step) {
+    CHECK_BREAK_ELOG(i + maxOffset >= item.count,
+        "… invalid data format, i + maxOffset >= item.count");
+    …
+}
+```
+
+Root cause: scene-zoom path never copied the RAW sibling guard. Log evaluates
+the same unbound indices even when the mode does not match.
+
+## Trigger Conditions
+
+1. HAL ability `OHOS_ABILITY_SCENE_ZOOM_CAP` has count 1, 2, 4, 5, …
+   (truncated / non-multiple-of-3).
+2. Session zoom path calls `GetZoomRatioRange`.
+3. Last partial triple reads `i+1` / `i+2` past the blob.
+
+## Impact
+
+- Heap OOB read while resolving zoom min/max for the current feature mode.
+- Medium: well-formed triple tables (normal devices) unaffected; field hit
+  needs truncated HAL metadata. FW bound still wrong vs its own RAW twin.
+- One sibling guard covers log + body.
+
+## Minimal Counterexample
+
+| `item.count` | `GetZoomRatioRange` | `GetRAWZoomRatioRange` |
+|--------------|---------------------|-------------------------|
+| 0 / 3 / 6 | OK | OK |
+| 1 (`{mode}`) | **OOB** `[1]`,`[2]` | break |
+| 2 (`{mode,min}`) | **OOB** `[2]` | break |
+| 4 (`{…,m1}`) | last `i=3` **OOB** | break at `i=3` |
+
+## How PBT Detected This
+
+`pbt-native/zoom_ratio_triple_pbt_test` + `zoom_ratio_triple_real.cpp`:
+
+| Test intent | Result |
+|-------------|--------|
+| full triples / multiple of 3 | PASS |
+| short count 1 / 2 / 4 | **FAIL** (bounds-model OOB) |
+
+```bash
+cmake -S pbt-native -B pbt-native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build pbt-native/build -j --target zoom_ratio_triple_pbt_test
+./pbt-native/build/zoom_ratio_triple_pbt_test
+```
+
+## Suggested Fix
+
+Copy the RAW sibling guard before indexed reads (including the log):
+
+```cpp
+for (uint32_t i = 0; i < item.count; i += step) {
+    CHECK_BREAK_ELOG(i + maxOffset >= item.count,
+        "CaptureSession::GetZoomRatioRange: invalid data format, "
+        "i + maxOffset >= item.count");
+    MEDIA_INFO_LOG(… item.data.i32[i], item.data.i32[i + minOffset],
+                   item.data.i32[i + maxOffset]);
+    …
+}
+```
+
+After fix: short-count props PASS; full-triple props stay PASS.
+
+## References
+
+- Bug: `capture_session.cpp` (`GetZoomRatioRange`)
+- Safe sibling: same file `GetRAWZoomRatioRange`
+- Related (different ability/layout): moon FOV `OH-2026-CAM-009` /
+  `DTS2026080813794`
+- PBT: `pbt-native/zoom_ratio_triple_{pbt_test.cpp,real.cpp}`
+- Internal issue: `DTS2026080813622`
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8","children":[["$","div",null,{"className":"flex items-center gap-2 text-sm text-[#737373] mb-6","children":[["$","$L2",null,{"href":"/","className":"hover:text-white","children":"Dashboard"}],["$","span",null,{"children":"/"}],["$","$L2",null,{"href":"/confirmed","className":"hover:text-white","children":"Confirmed"}],["$","span",null,{"children":"/"}],["$","span",null,{"className":"text-[#a3a3a3]","children":"OH-2026-CAM-008"}]]}],["$","div",null,{"className":"mb-8","children":[["$","div",null,{"className":"flex flex-wrap items-center gap-2 mb-3","children":[["$","span",null,{"className":"inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border bg-blue-500/20 text-blue-400 border-blue-500/30","children":"Fixed"}],["$","span",null,{"className":"text-xs font-mono text-blue-400 bg-[#1a1a2e] px-2 py-0.5 rounded border border-blue-500/20","children":["CWE-125"," — Out-of-bounds Read"]}]]}],["$","h1",null,{"className":"text-xl font-bold text-white mb-4","children":"[Bug]: GetZoomRatioRange step-3 FOV read missing sibling bound"}],"$undefined",["$","div",null,{"className":"grid grid-cols-2 gap-3 text-sm","children":[["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Repository"}],["$","div",null,{"className":"text-white font-mono text-sm","children":[["$","a",null,{"href":"https://gitcode.com/openharmony/multimedia_camera_framework","target":"_blank","rel":"noopener noreferrer","className":"text-blue-400 hover:text-blue-300","children":"multimedia_camera_framework"}],false]}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Date"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"2026-08-08"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Component"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"frameworks/native/camera/base/src/session/capture_session.cpp"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Language"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"C++"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Affected Version"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"master"}]]}],["$","div",null,{"className":"bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-1","children":"Internal Issue ID"}],["$","div",null,{"className":"text-white font-mono text-sm","children":"DTS2026080813622"}]]}]]}],["$","div",null,{"className":"mt-3 bg-[#141414] border border-[#262626] rounded-lg p-3","children":[["$","div",null,{"className":"text-[#737373] text-xs mb-2","children":"Affected Files"}],["$","div",null,{"className":"flex flex-wrap gap-2","children":[["$","span","frameworks/native/camera/base/src/session/capture_session.cpp",{"className":"text-xs font-mono px-2 py-1 bg-[#1a1a1a] border border-[#333] rounded text-[#d4d4d4]","children":"frameworks/native/camera/base/src/session/capture_session.cpp"}]]}]]}]]}],["$","div",null,{"className":"mb-8","children":["$","$L3",null,{"content":"$4"}]}],"$undefined"]}],["$L5","$L6"],"$L7"]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"DkGiYDhQN2Q93LkAzZDrx"}
+5:["$","link","0",{"rel":"stylesheet","href":"/pbt-findings/_next/static/chunks/0f.j-ezqifxhv.css","precedence":"next"}]
+6:["$","script","script-0",{"src":"/pbt-findings/_next/static/chunks/0a2jsvqdrzksg.js","async":true}]
+7:["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]
+a:null
